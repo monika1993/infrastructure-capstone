@@ -1,0 +1,80 @@
+# ==========================================
+# Terraform
+# ==========================================
+# Local .terraform directories (Provider plugins)
+**/.terraform/*
+
+# State files - these go in s3, never in Git
+*.tfstate
+*.tfstate.*
+
+# Crash log files
+crash.log
+crash.*.log
+
+# Plan output files (contain secrets from diff)
+*.tfplan
+tfplan
+
+# Variable files that may contain secrets
+# NOTE : commit terraform.tfvars.example file instead
+*.tfvars
+*.tfvars.json
+!*.tfvars.example
+!*.tfvars.json.example
+
+# Override files - local-only customisations
+override.tf
+override.tf.json
+*_override.tf
+*_override.tf.json
+
+# Ignore CLI configuration files
+.terraformmrc
+terraform.rc
+
+# ================================================
+# IMPORTANT : Do commit the lock file
+# ================================================
+# .terraform.lock.hcl should be commited so the whole team
+# uses the exact same provider versions. It is NOT IGNORED.
+
+# ===============================================
+# Credentials and secrets
+# ===============================================
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+Credentials
+aws/
+
+# =========================================
+# OS-generated files
+# =========================================
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+ehthumbs.db
+Thumbs.db
+__MACOSX/
+
+# =========================================
+# IDE and editor files
+# =========================================
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# =========================================
+# Python (for any helper scripts you write)
+# =========================================
+__pycache__/
+*.pyc
+.venv/
+venv/
