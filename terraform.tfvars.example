@@ -1,0 +1,12 @@
+# Copy this file to terraform.tfvars and fill in YOUR values.
+# terraform.tfvars is gitignored — never commit real values.
+
+aws_region   = "eu-west-1"            # change if deploying elsewhere
+environment  = "dev"                  # REQUIRED: dev, staging, or prod
+project_name = "infrastructure-capstone"
+owner        = "your-name"            # your name or team
+
+common_tags = {
+  CostCenter = "<team-or-cost-code>"
+  ManagedIn  = "<your-repo-url>"
+}
