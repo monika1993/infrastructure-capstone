@@ -32,3 +32,7 @@ kms_deletion_window_days = 7
 
 # Alerts - who gets the emails (CHANGE to a real address you can open)
 alert_email_addresses = ["monika.rajoriya13@gmail.com", "shashanksen28@gmail.com"]
+
+# Firewalls - who may reach the website. ["0.0.0.0/0"] = everyone.
+# To make dev visible only to you, use ["<your IP>/32"] (find it at https://checkip.amazonaws.com)
+alb_allowed_cidr_blocks = ["0.0.0.0/0"]

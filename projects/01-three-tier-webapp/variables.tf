@@ -116,3 +116,29 @@ variable "alert_email_addresses" {
     error_message = "Give at least one email address in alert_email_addresses."
   }
 }
+
+# ---- Firewalls (passed to the security-groups module) -----------------------
+
+variable "alb_allowed_cidr_blocks" {
+  description = "Who may reach the website, as IP ranges. [\"0.0.0.0/0\"] = everyone. Use [\"<your IP>/32\"] to keep dev private."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
+variable "alb_ingress_ports" {
+  description = "Ports the load balancer accepts. [80] for HTTP. Add 443 once the client has a domain and certificate."
+  type        = list(number)
+  default     = [80]
+}
+
+variable "app_port" {
+  description = "Port the app servers listen on (same for every environment of this app)."
+  type        = number
+  default     = 80
+}
+
+variable "db_port" {
+  description = "Port the database listens on. 5432 = PostgreSQL."
+  type        = number
+  default     = 5432
+}

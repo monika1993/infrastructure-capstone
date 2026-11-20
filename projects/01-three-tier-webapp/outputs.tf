@@ -63,3 +63,18 @@ output "alerts_topic_arn" {
   description = "ARN of the alerts topic (alarms send here)."
   value       = module.alerts.topic_arn
 }
+
+output "alb_security_group_id" {
+  description = "Security group of the load balancer."
+  value       = module.security_groups.alb_security_group_id
+}
+
+output "app_security_group_id" {
+  description = "Security group of the app servers."
+  value       = module.security_groups.app_security_group_id
+}
+
+output "db_security_group_id" {
+  description = "Security group of the database."
+  value       = module.security_groups.db_security_group_id
+}

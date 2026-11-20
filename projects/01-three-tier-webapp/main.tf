@@ -65,3 +65,18 @@ module "alerts" {
   email_addresses = var.alert_email_addresses
   kms_key_arn     = module.kms.key_arn
 }
+
+# -----------------------------------------------------------------------------
+# Step 5: Security groups - one firewall per tier. Each tier only accepts
+# traffic from the tier above it: internet -> ALB -> app -> database.
+# -----------------------------------------------------------------------------
+module "security_groups" {
+  source = "../../modules/security-groups"
+
+  name_prefix             = local.name_prefix
+  vpc_id                  = module.vpc.vpc_id
+  alb_ingress_ports       = var.alb_ingress_ports
+  alb_ingress_cidr_blocks = var.alb_allowed_cidr_blocks
+  app_port                = var.app_port
+  db_port                 = var.db_port
+}

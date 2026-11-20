@@ -31,3 +31,6 @@ kms_deletion_window_days = 30
 
 # Alerts - who gets the emails (CHANGE to the real team address)
 alert_email_addresses = ["you@example.com"]
+
+# Firewalls - prod is a public website, so everyone may reach it
+alb_allowed_cidr_blocks = ["0.0.0.0/0"]
