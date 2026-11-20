@@ -45,3 +45,11 @@ instance_type        = "t3.micro"
 asg_min_size         = 2
 asg_max_size         = 3
 asg_desired_capacity = 2
+
+# Database - dev: smallest size, single copy, 1 day of backups, easy to destroy
+db_instance_class        = "db.t4g.micro"
+db_multi_az              = false
+db_backup_retention_days = 1
+db_deletion_protection   = false
+db_skip_final_snapshot   = true
+db_apply_immediately     = true

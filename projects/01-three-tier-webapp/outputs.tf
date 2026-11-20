@@ -98,3 +98,18 @@ output "asg_name" {
   description = "Auto Scaling Group running the web servers."
   value       = module.ec2.asg_name
 }
+
+output "db_address" {
+  description = "Database hostname (private - only reachable from the app servers)."
+  value       = module.rds.address
+}
+
+output "db_identifier" {
+  description = "Database name in AWS."
+  value       = module.rds.db_instance_identifier
+}
+
+output "db_password_secret_arn" {
+  description = "Secrets Manager secret that holds the database admin password."
+  value       = module.rds.master_user_secret_arn
+}

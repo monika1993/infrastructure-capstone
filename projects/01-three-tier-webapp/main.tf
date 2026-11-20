@@ -124,7 +124,42 @@ module "ec2" {
   app_name           = var.project_name
   environment        = var.environment
 
+  # Step 8: show and check the database on the demo page, and let the
+  # servers read the database password from Secrets Manager.
+  db_host = module.rds.address
+  db_port = var.db_port
+  additional_policies = {
+    "read-db-secret" = module.rds.read_secret_policy_json
+  }
+
   # Servers launched by Auto Scaling do not get the provider's default tags,
   # so we pass them here - every server then shows client, environment, owner.
   tags = local.common_tags
+}
+
+
+# -----------------------------------------------------------------------------
+# Step 8: Database - PostgreSQL in the DATABASE subnets, behind the DB guard.
+# Disk and password are locked with the KMS key (step 3). The password is
+# created by AWS and kept in Secrets Manager - it is never in this code.
+# -----------------------------------------------------------------------------
+module "rds" {
+  source = "../../modules/rds"
+
+  name_prefix              = local.name_prefix
+  subnet_ids               = module.vpc.database_subnet_ids
+  security_group_ids       = [module.security_groups.db_security_group_id]
+  engine_version           = var.db_engine_version
+  instance_class           = var.db_instance_class
+  allocated_storage_gb     = var.db_allocated_storage_gb
+  max_allocated_storage_gb = var.db_max_allocated_storage_gb
+  db_name                  = var.db_name
+  master_username          = var.db_username
+  port                     = var.db_port
+  kms_key_arn              = module.kms.key_arn
+  multi_az                 = var.db_multi_az
+  backup_retention_days    = var.db_backup_retention_days
+  deletion_protection      = var.db_deletion_protection
+  skip_final_snapshot      = var.db_skip_final_snapshot
+  apply_immediately        = var.db_apply_immediately
 }

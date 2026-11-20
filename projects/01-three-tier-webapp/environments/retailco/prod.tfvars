@@ -43,3 +43,13 @@ instance_type        = "t3.small"
 asg_min_size         = 3
 asg_max_size         = 6
 asg_desired_capacity = 3
+
+# Database - prod: bigger, standby copy in a second AZ, 7 days of backups,
+# disk grows up to 100 GB by itself, protected from deletion, final backup on destroy
+db_instance_class           = "db.t4g.small"
+db_max_allocated_storage_gb = 100
+db_multi_az                 = true
+db_backup_retention_days    = 7
+db_deletion_protection      = true
+db_skip_final_snapshot      = false
+db_apply_immediately        = false
