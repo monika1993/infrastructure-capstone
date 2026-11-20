@@ -21,3 +21,7 @@ az_count                 = 3
 nat_gateway_mode         = "per_az"
 enable_flow_logs         = true
 flow_logs_retention_days = 90
+
+# Storage - prod: never delete a bucket with files in it, keep logs a year
+logs_bucket_force_destroy = false
+logs_bucket_expire_days   = 365

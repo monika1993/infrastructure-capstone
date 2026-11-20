@@ -20,3 +20,20 @@ module "vpc" {
   enable_flow_logs         = var.enable_flow_logs
   flow_logs_retention_days = var.flow_logs_retention_days
 }
+
+# -----------------------------------------------------------------------------
+# Step 2: S3 bucket for logs (the load balancer will write its access logs
+# here in step 6). The same s3 module can be called again with a different
+# name and bucket_purpose whenever we need another bucket.
+# -----------------------------------------------------------------------------
+module "logs_bucket" {
+  source = "../../modules/s3"
+
+  name_prefix               = local.name_prefix
+  bucket_purpose            = "logs"
+  force_destroy             = var.logs_bucket_force_destroy
+  expire_objects_after_days = var.logs_bucket_expire_days
+  allow_alb_log_delivery    = true
+  # kms_key_arn stays empty on purpose: load balancer logs only support
+  # S3's own encryption (SSE-S3).
+}

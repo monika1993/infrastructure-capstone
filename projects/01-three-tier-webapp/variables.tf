@@ -82,3 +82,17 @@ variable "flow_logs_retention_days" {
   type        = number
   default     = 30
 }
+
+# ---- Storage (passed to the s3 module) --------------------------------------
+
+variable "logs_bucket_force_destroy" {
+  description = "Let 'terraform destroy' delete the logs bucket even if it has files in it. true for dev, false for prod."
+  type        = bool
+  default     = false
+}
+
+variable "logs_bucket_expire_days" {
+  description = "Delete log files automatically after this many days."
+  type        = number
+  default     = 90
+}

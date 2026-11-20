@@ -38,3 +38,13 @@ output "nat_gateway_public_ips" {
   description = "Outbound public IPs of the private subnets."
   value       = module.vpc.nat_gateway_public_ips
 }
+
+output "logs_bucket_name" {
+  description = "Name of the logs bucket."
+  value       = module.logs_bucket.bucket_id
+}
+
+output "logs_bucket_arn" {
+  description = "ARN of the logs bucket."
+  value       = module.logs_bucket.bucket_arn
+}

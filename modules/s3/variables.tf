@@ -1,65 +1,78 @@
-# ─── Required ───────────────────────────────────────────
-variable "bucket_name" {
-  description = "Globally unique bucket name (e.g. infra-capstone-dev-logs-639267898581)"
+# -----------------------------------------------------------------------------
+# variables.tf (module: s3)
+# The questions this module asks. One call of this module = one bucket.
+# Need two buckets? Call the module twice with a different bucket_purpose.
+# -----------------------------------------------------------------------------
+
+variable "name_prefix" {
+  description = "Prefix used in the bucket name, e.g. 'retailco-webapp-dev'."
   type        = string
 }
 
-# ─── Versioning ─────────────────────────────────────────
-variable "versioning_enabled" {
-  description = "Keep old versions of objects (recover from accidental deletes/overwrites)"
-  type        = bool
-  default     = true
-}
-
-# ─── Encryption ─────────────────────────────────────────
-variable "kms_key_arn" {
-  description = "ARN of a KMS key for encryption. If null, uses AWS-managed AES-256 (free). Set for compliance/audit needs."
+variable "bucket_purpose" {
+  description = "Short word saying what the bucket is for, e.g. 'logs' or 'backups'. Becomes part of the bucket name."
   type        = string
-  default     = null
+
+  validation {
+    condition     = can(regex("^[a-z0-9][a-z0-9-]{1,11}$", var.bucket_purpose))
+    error_message = "bucket_purpose must be 2-12 characters: lowercase letters, numbers or hyphens."
+  }
 }
 
-# ─── Lifecycle rules ────────────────────────────────────
-variable "lifecycle_rules" {
-  description = "List of lifecycle rules. Empty = no rules. Each rule can expire current/old versions or transition to cheaper storage."
-  type = list(object({
-    id                              = string
-    enabled                         = optional(bool, true)
-    prefix                          = optional(string, "")
-    expire_current_days             = optional(number) # delete current version after N days
-    expire_noncurrent_days          = optional(number) # delete old versions after N days
-    transition_to_ia_days           = optional(number) # move to Infrequent Access after N days
-    transition_to_glacier_days      = optional(number) # move to Glacier after N days
-    abort_incomplete_multipart_days = optional(number, 7)
-  }))
-  default = []
-}
-
-# ─── Access logging ─────────────────────────────────────
-variable "logging" {
-  description = "Server access logging config. Set to null to disable."
-  type = object({
-    target_bucket = string
-    target_prefix = optional(string, "access-logs/")
-  })
-  default = null
-}
-
-# ─── Object ownership ───────────────────────────────────
-variable "object_ownership" {
-  description = "Controls who owns objects uploaded by other accounts. BucketOwnerEnforced = disables ACLs (recommended)."
-  type        = string
-  default     = "BucketOwnerEnforced"
-}
-
-# ─── Safety ─────────────────────────────────────────────
 variable "force_destroy" {
-  description = "Allow Terraform to delete a non-empty bucket. KEEP false in prod."
+  description = "Allow 'terraform destroy' to delete the bucket even if it still has files in it. true for dev (easy clean-up), false for prod (safety)."
   type        = bool
   default     = false
 }
 
+variable "versioning_enabled" {
+  description = "Keep old copies of files when they are changed or deleted, so mistakes can be undone."
+  type        = bool
+  default     = true
+}
+
+variable "kms_key_arn" {
+  description = "Encryption key to use. Leave null to use S3's own encryption (SSE-S3). NOTE: buckets that receive load balancer logs must stay null - AWS only supports SSE-S3 for those."
+  type        = string
+  default     = null
+}
+
+variable "expire_objects_after_days" {
+  description = "Delete files automatically after this many days. 0 = keep forever."
+  type        = number
+  default     = 0
+
+  validation {
+    condition     = var.expire_objects_after_days >= 0
+    error_message = "expire_objects_after_days must be 0 or more."
+  }
+}
+
+variable "noncurrent_versions_expire_after_days" {
+  description = "When versioning is on: delete OLD copies of files after this many days."
+  type        = number
+  default     = 30
+
+  validation {
+    condition     = var.noncurrent_versions_expire_after_days >= 1
+    error_message = "noncurrent_versions_expire_after_days must be 1 or more."
+  }
+}
+
+variable "allow_alb_log_delivery" {
+  description = "Give the AWS load balancer service permission to write access logs into this bucket."
+  type        = bool
+  default     = false
+}
+
+variable "extra_policy_json" {
+  description = "Optional extra bucket policy (JSON) for special cases. Merged with the module's own rules. Leave null normally."
+  type        = string
+  default     = null
+}
+
 variable "tags" {
-  description = "Tags to apply to the bucket"
+  description = "Extra tags added to every resource in this module."
   type        = map(string)
   default     = {}
 }

@@ -22,3 +22,7 @@ az_count                 = 2
 nat_gateway_mode         = "single" # one NAT gateway (~$35/month) - destroy when not practising
 enable_flow_logs         = true
 flow_logs_retention_days = 7
+
+# Storage - dev: easy clean-up, keep logs a short time
+logs_bucket_force_destroy = true
+logs_bucket_expire_days   = 30
