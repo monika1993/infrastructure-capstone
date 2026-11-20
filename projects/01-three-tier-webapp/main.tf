@@ -37,3 +37,19 @@ module "logs_bucket" {
   # kms_key_arn stays empty on purpose: load balancer logs only support
   # S3's own encryption (SSE-S3).
 }
+
+# -----------------------------------------------------------------------------
+# Step 3: KMS key - the client's own encryption key. Used later to lock the
+# database and its password (step 8) and the alert topic (step 4).
+# -----------------------------------------------------------------------------
+module "kms" {
+  source = "../../modules/kms"
+
+  name_prefix             = local.name_prefix
+  description             = "Encryption key for ${local.name_prefix}: database, secrets and alerts"
+  deletion_window_in_days = var.kms_deletion_window_days
+
+  # CloudWatch alarms must be able to use the key to send to the encrypted
+  # alert topic (step 4). This is the same for every client, so it lives here.
+  service_principals = ["cloudwatch.amazonaws.com"]
+}

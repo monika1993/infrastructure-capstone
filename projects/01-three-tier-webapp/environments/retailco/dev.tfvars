@@ -26,3 +26,6 @@ flow_logs_retention_days = 7
 # Storage - dev: easy clean-up, keep logs a short time
 logs_bucket_force_destroy = true
 logs_bucket_expire_days   = 30
+
+# Encryption - dev: shortest safety wait after destroy
+kms_deletion_window_days = 7

@@ -96,3 +96,11 @@ variable "logs_bucket_expire_days" {
   type        = number
   default     = 90
 }
+
+# ---- Encryption (passed to the kms module) ----------------------------------
+
+variable "kms_deletion_window_days" {
+  description = "Days AWS waits before really deleting the key after destroy (7 to 30). Short for dev, long for prod."
+  type        = number
+  default     = 30
+}

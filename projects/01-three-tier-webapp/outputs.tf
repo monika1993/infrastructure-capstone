@@ -48,3 +48,13 @@ output "logs_bucket_arn" {
   description = "ARN of the logs bucket."
   value       = module.logs_bucket.bucket_arn
 }
+
+output "kms_key_arn" {
+  description = "ARN of the encryption key."
+  value       = module.kms.key_arn
+}
+
+output "kms_key_alias" {
+  description = "Friendly name of the encryption key."
+  value       = module.kms.alias_name
+}

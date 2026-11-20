@@ -25,3 +25,6 @@ flow_logs_retention_days = 90
 # Storage - prod: never delete a bucket with files in it, keep logs a year
 logs_bucket_force_destroy = false
 logs_bucket_expire_days   = 365
+
+# Encryption - prod: longest safety wait after destroy
+kms_deletion_window_days = 30
