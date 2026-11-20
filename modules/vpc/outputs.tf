@@ -1,54 +1,70 @@
+# -----------------------------------------------------------------------------
+# outputs.tf (module)
+# Values this module hands back. Other modules (ALB, EC2, RDS, EKS, ECS) will
+# use these IDs, e.g. "put the database into module.vpc.database_subnet_ids".
+# -----------------------------------------------------------------------------
+
 output "vpc_id" {
-  description = "ID of the VPC"
-  value       = aws_vpc.main.id
+  description = "ID of the VPC."
+  value       = aws_vpc.this.id
 }
 
 output "vpc_cidr_block" {
-  description = "CIDR block of the VPC (useful for security group rules)"
-  value       = aws_vpc.main.cidr_block
+  description = "IP range of the VPC."
+  value       = aws_vpc.this.cidr_block
 }
 
-output "internet_gateway_id" {
-  description = "ID of the Internet Gateway"
-  value       = aws_internet_gateway.main.id
+output "availability_zones" {
+  description = "AZs the subnets were created in."
+  value       = local.azs
 }
 
 output "public_subnet_ids" {
-  description = "List of public subnet IDs (one per AZ)"
+  description = "Public subnet IDs (for the load balancer)."
   value       = aws_subnet.public[*].id
 }
 
 output "private_subnet_ids" {
-  description = "List of private subnet IDs (one per AZ)"
+  description = "Private subnet IDs (for app servers / containers)."
   value       = aws_subnet.private[*].id
 }
 
+output "database_subnet_ids" {
+  description = "Database subnet IDs (for RDS)."
+  value       = aws_subnet.database[*].id
+}
+
 output "public_subnet_cidrs" {
-  description = "List of public subnet CIDR blocks"
+  description = "Public subnet IP ranges."
   value       = aws_subnet.public[*].cidr_block
 }
 
 output "private_subnet_cidrs" {
-  description = "List of private subnet CIDR blocks"
+  description = "Private subnet IP ranges."
   value       = aws_subnet.private[*].cidr_block
 }
 
-output "nat_gateway_ids" {
-  description = "List of NAT gateway IDs (1 if single_nat_gateway, otherwise one per AZ)"
-  value       = aws_nat_gateway.main[*].id
-}
-
-output "public_route_table_id" {
-  description = "ID of the public route table"
-  value       = aws_route_table.public.id
+output "database_subnet_cidrs" {
+  description = "Database subnet IP ranges."
+  value       = aws_subnet.database[*].cidr_block
 }
 
 output "private_route_table_ids" {
-  description = "List of private route table IDs (one per AZ)"
+  description = "Private route table IDs (one per AZ)."
   value       = aws_route_table.private[*].id
 }
 
-output "availability_zones" {
-  description = "List of availability zones used"
-  value       = var.availability_zones
+output "database_route_table_id" {
+  description = "Database route table ID."
+  value       = aws_route_table.database.id
+}
+
+output "nat_gateway_public_ips" {
+  description = "Public IPs the private subnets use when calling the internet (useful for allow-lists)."
+  value       = aws_eip.nat[*].public_ip
+}
+
+output "flow_logs_log_group_name" {
+  description = "CloudWatch log group with VPC flow logs (null if disabled)."
+  value       = var.enable_flow_logs ? aws_cloudwatch_log_group.flow_logs[0].name : null
 }

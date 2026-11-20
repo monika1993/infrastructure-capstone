@@ -1,0 +1,23 @@
+# -----------------------------------------------------------------------------
+# retailco / prod
+# Same code as dev, bigger and more resilient settings.
+# -----------------------------------------------------------------------------
+
+# Who and where
+client_name  = "retailco"
+project_name = "webapp"
+environment  = "prod"
+aws_region   = "eu-west-2"
+owner        = "platform-team"
+
+additional_tags = {
+  CostCentre = "retailco-prod"
+}
+
+# Network - prod uses 3 AZs and a NAT gateway in each, so losing one AZ
+# does not cut the other AZs off from the internet.
+vpc_cidr                 = "10.20.0.0/16" # different range from dev, so they could be connected later
+az_count                 = 3
+nat_gateway_mode         = "per_az"
+enable_flow_logs         = true
+flow_logs_retention_days = 90

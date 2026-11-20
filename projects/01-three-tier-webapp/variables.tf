@@ -1,0 +1,84 @@
+# -----------------------------------------------------------------------------
+# variables.tf (root)
+# Every value that changes between clients or environments is declared here.
+# The actual values live in environments/<client>/<env>.tfvars.
+# -----------------------------------------------------------------------------
+
+# ---- Who and where ----------------------------------------------------------
+
+variable "client_name" {
+  description = "Short client name, lowercase, used in resource names. e.g. 'retailco'."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{1,14}$", var.client_name))
+    error_message = "client_name must be 2-15 chars, lowercase letters, numbers or hyphens, starting with a letter."
+  }
+}
+
+variable "project_name" {
+  description = "Short project name, lowercase, used in resource names. e.g. 'webapp'."
+  type        = string
+
+  validation {
+    condition     = can(regex("^[a-z][a-z0-9-]{1,14}$", var.project_name))
+    error_message = "project_name must be 2-15 chars, lowercase letters, numbers or hyphens, starting with a letter."
+  }
+}
+
+variable "environment" {
+  description = "Environment name: dev, staging or prod."
+  type        = string
+
+  validation {
+    condition     = contains(["dev", "staging", "prod"], var.environment)
+    error_message = "environment must be one of: dev, staging, prod."
+  }
+}
+
+variable "aws_region" {
+  description = "AWS region to build in, e.g. 'eu-west-2' (London)."
+  type        = string
+}
+
+variable "owner" {
+  description = "Team or person responsible, added as a tag. e.g. 'platform-team'."
+  type        = string
+}
+
+variable "additional_tags" {
+  description = "Any extra tags to put on every resource, e.g. { CostCentre = \"1234\" }."
+  type        = map(string)
+  default     = {}
+}
+
+# ---- Network (passed to the vpc module) -------------------------------------
+
+variable "vpc_cidr" {
+  description = "IP range for the VPC. Use a different range per environment, e.g. dev 10.10.0.0/16, prod 10.20.0.0/16."
+  type        = string
+}
+
+variable "az_count" {
+  description = "Number of Availability Zones to use (2 or more)."
+  type        = number
+  default     = 2
+}
+
+variable "nat_gateway_mode" {
+  description = "none, single (dev) or per_az (prod)."
+  type        = string
+  default     = "single"
+}
+
+variable "enable_flow_logs" {
+  description = "Turn VPC flow logs on or off."
+  type        = bool
+  default     = true
+}
+
+variable "flow_logs_retention_days" {
+  description = "Days to keep VPC flow logs."
+  type        = number
+  default     = 30
+}

@@ -1,0 +1,24 @@
+# -----------------------------------------------------------------------------
+# retailco / dev
+# All the settings for this client's DEV environment.
+# To onboard a new client: copy this whole "retailco" folder, rename it,
+# and change the values. No .tf code changes needed.
+# -----------------------------------------------------------------------------
+
+# Who and where
+client_name  = "retailco"
+project_name = "webapp"
+environment  = "dev"
+aws_region   = "eu-west-2"
+owner        = "platform-team"
+
+additional_tags = {
+  CostCentre = "retailco-dev"
+}
+
+# Network - dev is small and cheap
+vpc_cidr                 = "10.10.0.0/16"
+az_count                 = 2
+nat_gateway_mode         = "single" # one NAT gateway (~$35/month) - destroy when not practising
+enable_flow_logs         = true
+flow_logs_retention_days = 7
