@@ -93,3 +93,8 @@ output "blue_target_group_arn" {
   description = "Target group the app servers join."
   value       = module.alb.blue_target_group_arn
 }
+
+output "asg_name" {
+  description = "Auto Scaling Group running the web servers."
+  value       = module.ec2.asg_name
+}

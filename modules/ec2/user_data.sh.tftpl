@@ -1,0 +1,48 @@
+#!/bin/bash
+# -----------------------------------------------------------------------------
+# user_data.sh.tftpl - start-up script
+# Every new server runs this ONCE, as the admin user, the first time it boots.
+# It installs a small web server (nginx) and writes a demo page that shows
+# WHICH server and WHICH data centre (AZ) answered - so you can watch the load
+# balancer share users between servers.
+#
+# This is a Terraform "template": values like ${app_port} are filled in by
+# Terraform. Normal shell variables are written WITHOUT curly braces ($AZ).
+# -----------------------------------------------------------------------------
+set -euxo pipefail
+
+# 1. Install the web server and start it now and on every reboot.
+dnf install -y nginx
+sed -i -E "s/listen([[:space:]]+)80;/listen\1${app_port};/; s/listen([[:space:]]+)\[::\]:80;/listen\1[::]:${app_port};/" /etc/nginx/nginx.conf
+
+# 2. Ask the server about itself (IMDSv2 - the secure way, needs a token).
+TOKEN=$(curl -sS -X PUT "http://169.254.169.254/latest/api/token" -H "X-aws-ec2-metadata-token-ttl-seconds: 300")
+INSTANCE_ID=$(curl -sS -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/instance-id)
+AZ=$(curl -sS -H "X-aws-ec2-metadata-token: $TOKEN" http://169.254.169.254/latest/meta-data/placement/availability-zone)
+
+# 3. Optional: can this server reach the database? (filled in from step 8)
+DB_STATUS="not configured yet"
+if [ -n "${db_host}" ]; then
+  if timeout 3 bash -c "</dev/tcp/${db_host}/${db_port}"; then
+    DB_STATUS="reachable on port ${db_port}"
+  else
+    DB_STATUS="NOT reachable on port ${db_port}"
+  fi
+fi
+
+# 4. Write the demo page.
+cat > /usr/share/nginx/html/index.html <<HTML
+<!DOCTYPE html>
+<html>
+<head><title>${app_name} (${environment})</title></head>
+<body style="font-family: sans-serif; margin: 40px;">
+  <h1>${app_name} - ${environment}</h1>
+  <p>Served by instance: <b>$INSTANCE_ID</b></p>
+  <p>Availability Zone: <b>$AZ</b></p>
+  <p>Database: <b>$DB_STATUS</b></p>
+  <p>Refresh the page - the load balancer shares visitors between servers.</p>
+</body>
+</html>
+HTML
+
+systemctl enable --now nginx

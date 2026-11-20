@@ -102,3 +102,29 @@ module "alb" {
   # the whole logs bucket module is finished first.
   depends_on = [module.logs_bucket]
 }
+
+# -----------------------------------------------------------------------------
+# Step 7: Web servers - a self-healing group of identical servers in the
+# PRIVATE subnets, behind the load balancer. No SSH keys: log in with
+# Session Manager.
+# -----------------------------------------------------------------------------
+module "ec2" {
+  source = "../../modules/ec2"
+
+  name_prefix        = local.name_prefix
+  subnet_ids         = module.vpc.private_subnet_ids
+  security_group_ids = [module.security_groups.app_security_group_id]
+  target_group_arns  = [module.alb.blue_target_group_arn]
+  instance_type      = var.instance_type
+  min_size           = var.asg_min_size
+  max_size           = var.asg_max_size
+  desired_capacity   = var.asg_desired_capacity
+  cpu_target_percent = var.cpu_target_percent
+  app_port           = var.app_port
+  app_name           = var.project_name
+  environment        = var.environment
+
+  # Servers launched by Auto Scaling do not get the provider's default tags,
+  # so we pass them here - every server then shows client, environment, owner.
+  tags = local.common_tags
+}

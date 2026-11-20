@@ -156,3 +156,35 @@ variable "alb_deletion_protection" {
   type        = bool
   default     = false
 }
+
+# ---- Web servers (passed to the ec2 module) ---------------------------------
+
+variable "instance_type" {
+  description = "Server size, e.g. t3.micro (dev) or t3.small (prod)."
+  type        = string
+  default     = "t3.micro"
+}
+
+variable "asg_min_size" {
+  description = "Fewest web servers. 2 or more so the site survives losing a server or an AZ."
+  type        = number
+  default     = 2
+}
+
+variable "asg_max_size" {
+  description = "Most web servers when busy."
+  type        = number
+  default     = 4
+}
+
+variable "asg_desired_capacity" {
+  description = "Web servers to start with."
+  type        = number
+  default     = 2
+}
+
+variable "cpu_target_percent" {
+  description = "Auto scaling keeps average CPU near this percentage."
+  type        = number
+  default     = 60
+}

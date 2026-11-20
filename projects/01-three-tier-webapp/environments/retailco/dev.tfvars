@@ -39,3 +39,9 @@ alb_allowed_cidr_blocks = ["0.0.0.0/0"]
 
 # Load balancer - dev: no deletion protection, so destroy works
 alb_deletion_protection = false
+
+# Web servers - dev: 2 small servers (one per AZ), up to 3 when busy
+instance_type        = "t3.micro"
+asg_min_size         = 2
+asg_max_size         = 3
+asg_desired_capacity = 2

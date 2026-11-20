@@ -37,3 +37,9 @@ alb_allowed_cidr_blocks = ["0.0.0.0/0"]
 
 # Load balancer - prod: AWS refuses to delete it (turn off on purpose first)
 alb_deletion_protection = true
+
+# Web servers - prod: 3 bigger servers (one per AZ), up to 6 when busy
+instance_type        = "t3.small"
+asg_min_size         = 3
+asg_max_size         = 6
+asg_desired_capacity = 3
