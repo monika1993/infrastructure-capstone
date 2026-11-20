@@ -142,3 +142,17 @@ variable "db_port" {
   type        = number
   default     = 5432
 }
+
+# ---- Load balancer (passed to the alb module) -------------------------------
+
+variable "health_check_path" {
+  description = "Page the load balancer checks on every server, e.g. '/' or '/health'."
+  type        = string
+  default     = "/"
+}
+
+variable "alb_deletion_protection" {
+  description = "true = AWS refuses to delete the load balancer. false for dev (so destroy works), true for prod."
+  type        = bool
+  default     = false
+}

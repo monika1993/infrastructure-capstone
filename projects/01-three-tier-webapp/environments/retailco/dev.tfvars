@@ -36,3 +36,6 @@ alert_email_addresses = ["monika.rajoriya13@gmail.com", "shashanksen28@gmail.com
 # Firewalls - who may reach the website. ["0.0.0.0/0"] = everyone.
 # To make dev visible only to you, use ["<your IP>/32"] (find it at https://checkip.amazonaws.com)
 alb_allowed_cidr_blocks = ["0.0.0.0/0"]
+
+# Load balancer - dev: no deletion protection, so destroy works
+alb_deletion_protection = false

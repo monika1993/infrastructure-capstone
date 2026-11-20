@@ -34,3 +34,6 @@ alert_email_addresses = ["you@example.com"]
 
 # Firewalls - prod is a public website, so everyone may reach it
 alb_allowed_cidr_blocks = ["0.0.0.0/0"]
+
+# Load balancer - prod: AWS refuses to delete it (turn off on purpose first)
+alb_deletion_protection = true

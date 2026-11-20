@@ -80,3 +80,25 @@ module "security_groups" {
   app_port                = var.app_port
   db_port                 = var.db_port
 }
+
+# -----------------------------------------------------------------------------
+# Step 6: Load balancer - the front door. Sits in the public subnets, uses the
+# ALB security group, writes access logs to the logs bucket (step 2).
+# -----------------------------------------------------------------------------
+module "alb" {
+  source = "../../modules/alb"
+
+  name_prefix                = local.name_prefix
+  vpc_id                     = module.vpc.vpc_id
+  subnet_ids                 = module.vpc.public_subnet_ids
+  security_group_ids         = [module.security_groups.alb_security_group_id]
+  target_port                = var.app_port
+  health_check_path          = var.health_check_path
+  access_logs_bucket         = module.logs_bucket.bucket_id
+  enable_deletion_protection = var.alb_deletion_protection
+
+  # The bucket's policy must exist BEFORE the load balancer is created,
+  # because AWS tests that it can write logs there. This line makes sure
+  # the whole logs bucket module is finished first.
+  depends_on = [module.logs_bucket]
+}

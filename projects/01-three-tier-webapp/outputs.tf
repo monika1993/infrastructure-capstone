@@ -78,3 +78,18 @@ output "db_security_group_id" {
   description = "Security group of the database."
   value       = module.security_groups.db_security_group_id
 }
+
+output "website_url" {
+  description = "Open this in your browser."
+  value       = "http://${module.alb.dns_name}"
+}
+
+output "alb_dns_name" {
+  description = "DNS name of the load balancer."
+  value       = module.alb.dns_name
+}
+
+output "blue_target_group_arn" {
+  description = "Target group the app servers join."
+  value       = module.alb.blue_target_group_arn
+}
