@@ -53,3 +53,15 @@ module "kms" {
   # alert topic (step 4). This is the same for every client, so it lives here.
   service_principals = ["cloudwatch.amazonaws.com"]
 }
+
+# -----------------------------------------------------------------------------
+# Step 4: Alerts - one email "mailbox" (SNS topic) that every alarm sends to.
+# Messages are locked with the KMS key from step 3.
+# -----------------------------------------------------------------------------
+module "alerts" {
+  source = "../../modules/alerts"
+
+  name_prefix     = local.name_prefix
+  email_addresses = var.alert_email_addresses
+  kms_key_arn     = module.kms.key_arn
+}

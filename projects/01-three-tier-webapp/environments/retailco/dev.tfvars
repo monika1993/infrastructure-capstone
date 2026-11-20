@@ -29,3 +29,6 @@ logs_bucket_expire_days   = 30
 
 # Encryption - dev: shortest safety wait after destroy
 kms_deletion_window_days = 7
+
+# Alerts - who gets the emails (CHANGE to a real address you can open)
+alert_email_addresses = ["monika.rajoriya13@gmail.com", "shashanksen28@gmail.com"]

@@ -58,3 +58,8 @@ output "kms_key_alias" {
   description = "Friendly name of the encryption key."
   value       = module.kms.alias_name
 }
+
+output "alerts_topic_arn" {
+  description = "ARN of the alerts topic (alarms send here)."
+  value       = module.alerts.topic_arn
+}

@@ -28,3 +28,6 @@ logs_bucket_expire_days   = 365
 
 # Encryption - prod: longest safety wait after destroy
 kms_deletion_window_days = 30
+
+# Alerts - who gets the emails (CHANGE to the real team address)
+alert_email_addresses = ["you@example.com"]

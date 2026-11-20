@@ -104,3 +104,15 @@ variable "kms_deletion_window_days" {
   type        = number
   default     = 30
 }
+
+# ---- Alerts (passed to the alerts module) -----------------------------------
+
+variable "alert_email_addresses" {
+  description = "Who receives alert emails, e.g. [\"team@retailco.com\"]. Each address must confirm the subscription email from AWS."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.alert_email_addresses) > 0
+    error_message = "Give at least one email address in alert_email_addresses."
+  }
+}
