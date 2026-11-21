@@ -53,3 +53,7 @@ db_backup_retention_days = 1
 db_deletion_protection   = false
 db_skip_final_snapshot   = true
 db_apply_immediately     = true
+
+# Monitoring - when to email the team
+alb_5xx_alarm_threshold  = 10
+db_free_storage_alarm_gb = 2

@@ -53,3 +53,7 @@ db_backup_retention_days    = 7
 db_deletion_protection      = true
 db_skip_final_snapshot      = false
 db_apply_immediately        = false
+
+# Monitoring - prod: react sooner to errors, keep more free disk
+alb_5xx_alarm_threshold  = 5
+db_free_storage_alarm_gb = 5

@@ -113,3 +113,13 @@ output "db_password_secret_arn" {
   description = "Secrets Manager secret that holds the database admin password."
   value       = module.rds.master_user_secret_arn
 }
+
+output "alarm_names" {
+  description = "CloudWatch alarms that email the team."
+  value       = module.monitoring.alarm_names
+}
+
+output "dashboard_name" {
+  description = "CloudWatch dashboard with the main graphs."
+  value       = module.monitoring.dashboard_name
+}

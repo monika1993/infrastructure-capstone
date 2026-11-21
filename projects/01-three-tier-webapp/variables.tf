@@ -256,3 +256,17 @@ variable "db_apply_immediately" {
   type        = bool
   default     = false
 }
+
+# ---- Monitoring (passed to the monitoring module) ---------------------------
+
+variable "alb_5xx_alarm_threshold" {
+  description = "Email the team when there are more than this many website errors (HTTP 5xx) in 5 minutes."
+  type        = number
+  default     = 10
+}
+
+variable "db_free_storage_alarm_gb" {
+  description = "Email the team when the database has less than this many GB of free disk."
+  type        = number
+  default     = 2
+}

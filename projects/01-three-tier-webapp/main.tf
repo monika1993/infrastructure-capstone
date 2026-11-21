@@ -163,3 +163,25 @@ module "rds" {
   skip_final_snapshot      = var.db_skip_final_snapshot
   apply_immediately        = var.db_apply_immediately
 }
+
+
+# -----------------------------------------------------------------------------
+# Step 9: Monitoring - alarms that email the team (via the alerts topic, step 4)
+# when there are errors, unhealthy servers or low database disk, plus a
+# dashboard with the main graphs.
+# -----------------------------------------------------------------------------
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  name_prefix                 = local.name_prefix
+  alarm_topic_arn             = module.alerts.topic_arn
+  enable_load_balancer_alarms = true
+  enable_database_alarms      = true
+  alb_arn_suffix              = module.alb.alb_arn_suffix
+  target_group_arn_suffix     = module.alb.blue_target_group_arn_suffix
+  asg_name                    = module.ec2.asg_name
+  db_instance_identifier      = module.rds.db_instance_identifier
+
+  alb_5xx_threshold             = var.alb_5xx_alarm_threshold
+  rds_free_storage_threshold_gb = var.db_free_storage_alarm_gb
+}
