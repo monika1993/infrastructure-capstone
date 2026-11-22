@@ -10,7 +10,7 @@ aws_region  = "eu-west-2"
 owner       = "platform-team"
 
 # CHANGE: your repo exactly as in its web address, e.g. "monikarajoriya/Infrastructure-Capstone"
-github_repository = "retailco-org/infrastructure-capstone"
+github_repository = "monika1993/infrastructure-capstone"
 
 # Only ONE GitHub trust connection is allowed per AWS account.
 # Run the check in the step 10 instructions: if one already exists, set this to false.
