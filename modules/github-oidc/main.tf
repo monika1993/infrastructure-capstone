@@ -18,14 +18,18 @@ locals {
   github_oidc_url = "token.actions.githubusercontent.com"
   repo            = var.github_repository
 
+  # The repo exactly as GitHub writes it in the ticket's "sub" line.
+  # Usually the plain name; some organizations add ID numbers (owner@id/repo@id).
+  repo_subject = coalesce(var.github_repository_subject, var.github_repository)
+
   # Who may wear the PLAN badge: pull requests + listed branches of OUR repo.
   plan_subjects = concat(
-    ["repo:${local.repo}:pull_request"],
-    [for b in var.plan_branches : "repo:${local.repo}:ref:refs/heads/${b}"],
+    ["repo:${local.repo_subject}:pull_request"],
+    [for b in var.plan_branches : "repo:${local.repo_subject}:ref:refs/heads/${b}"],
   )
 
   # Who may wear the APPLY badge: only jobs inside the listed GitHub Environments.
-  apply_subjects = [for e in var.deployment_environments : "repo:${local.repo}:environment:${e}"]
+  apply_subjects = [for e in var.deployment_environments : "repo:${local.repo_subject}:environment:${e}"]
 
   provider_arn = var.create_oidc_provider ? aws_iam_openid_connect_provider.github[0].arn : data.aws_iam_openid_connect_provider.github[0].arn
 }

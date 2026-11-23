@@ -81,13 +81,13 @@ jobs:
         with:
           terraform_wrapper: false # plain output, easier to save to a file
       
-      - name: "Debug (temporary): what does GitHub's ticket say?"
-        run: |
-          curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-            "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" \
-            | python3 -c "import sys,json,base64; t=json.load(sys.stdin)['value']; p=t.split('.')[1]; p+='='*(-len(p)%4); d=json.loads(base64.urlsafe_b64decode(p)); print(json.dumps({k: d.get(k) for k in ['sub','aud','iss','repository','event_name']}, indent=2))"
-          echo "Role being requested: ${{ vars.AWS_PLAN_ROLE_ARN }}"
-          echo "Region: ${{ vars.AWS_REGION }}"
+      # - name: "Debug (temporary): what does GitHub's ticket say?"
+      #   run: |
+      #     curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+      #       "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" \
+      #       | python3 -c "import sys,json,base64; t=json.load(sys.stdin)['value']; p=t.split('.')[1]; p+='='*(-len(p)%4); d=json.loads(base64.urlsafe_b64decode(p)); print(json.dumps({k: d.get(k) for k in ['sub','aud','iss','repository','event_name']}, indent=2))"
+      #     echo "Role being requested: ${{ vars.AWS_PLAN_ROLE_ARN }}"
+      #     echo "Region: ${{ vars.AWS_REGION }}"
 
       - name: Log in to AWS (read-only PLAN role)
         uses: aws-actions/configure-aws-credentials@v4

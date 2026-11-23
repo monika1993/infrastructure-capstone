@@ -25,6 +25,22 @@ variable "github_repository" {
   }
 }
 
+variable "github_repository_subject" {
+  description = <<-EOT
+    Optional. How GitHub writes the repo inside its login ticket, if different
+    from github_repository. Some organizations (e.g. new Enterprise ones) add ID
+    numbers: "retailco-org@359824323/infrastructure-capstone@1460131910".
+    null = use github_repository as it is.
+  EOT
+  type        = string
+  default     = null
+
+  validation {
+    condition     = var.github_repository_subject == null || can(regex("^[A-Za-z0-9_.-]+(@[0-9]+)?/[A-Za-z0-9_.-]+(@[0-9]+)?$", var.github_repository_subject))
+    error_message = "github_repository_subject must look like 'owner/name' or 'owner@123/name@456'."
+  }
+}
+
 variable "plan_branches" {
   description = "Branches whose pipeline runs may use the read-only PLAN role (pull requests are always allowed)."
   type        = list(string)

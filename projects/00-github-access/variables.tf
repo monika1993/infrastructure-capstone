@@ -35,6 +35,12 @@ variable "github_repository" {
   type        = string
 }
 
+variable "github_repository_subject" {
+  description = "Optional: the repo as GitHub writes it in the login ticket, if it includes ID numbers (owner@id/name@id). null = same as github_repository."
+  type        = string
+  default     = null
+}
+
 variable "create_oidc_provider" {
   description = "true = create the GitHub trust connection. false = this AWS account already has one (only one is allowed per account)."
   type        = bool
