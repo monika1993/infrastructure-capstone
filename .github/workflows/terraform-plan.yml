@@ -1,0 +1,122 @@
+# -----------------------------------------------------------------------------
+# terraform-plan.yml - runs on every PULL REQUEST to main
+#
+# The "automatic checks" a change must pass before it can be merged:
+#   1. checks ... is the code neatly formatted? is it valid Terraform?
+#   2. plan ..... what WOULD change in dev and in prod? (read-only - changes nothing)
+#
+# Logs in to AWS with the read-only PLAN role (no stored keys - OIDC).
+# The plan is shown on the run's Summary page, so the reviewer can read it.
+# -----------------------------------------------------------------------------
+name: Terraform Plan
+
+on:
+  pull_request:
+    branches: [main]
+
+permissions:
+  contents: read  # read the code
+  id-token: write # allow GitHub to hand out a login ticket for AWS (OIDC)
+
+# A newer push to the same pull request cancels the older, unfinished run.
+concurrency:
+  group: plan-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+env:
+  TF_IN_AUTOMATION: "true" # tells Terraform it runs in a pipeline (shorter messages)
+  TF_INPUT: "false"        # never stop and wait for typed answers
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # 1. Format and validate - no AWS login needed
+  # ---------------------------------------------------------------------------
+  checks:
+    name: Checks (format + validate)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+
+      - name: Is the code neatly formatted?
+        run: terraform fmt -check -recursive -diff
+
+      - name: Is 00-github-access valid?
+        working-directory: projects/00-github-access
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+      - name: Is 01-three-tier-webapp valid?
+        working-directory: projects/01-three-tier-webapp
+        run: |
+          terraform init -backend=false
+          terraform validate
+
+  # ---------------------------------------------------------------------------
+  # 2. Plan dev and prod (two copies of this job run side by side)
+  # NOTE: no "environment:" here on purpose - the read-only PLAN role only
+  # trusts pull requests, not GitHub Environments.
+  # ---------------------------------------------------------------------------
+  plan:
+    name: Plan (${{ matrix.environment }})
+    needs: checks
+    runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        environment: [dev, prod]
+    defaults:
+      run:
+        working-directory: projects/01-three-tier-webapp
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v4
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v3
+        with:
+          terraform_wrapper: false # plain output, easier to save to a file
+      
+      # - name: "Debug (temporary): what does GitHub's ticket say?"
+      #   run: |
+      #     curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
+      #       "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" \
+      #       | python3 -c "import sys,json,base64; t=json.load(sys.stdin)['value']; p=t.split('.')[1]; p+='='*(-len(p)%4); d=json.loads(base64.urlsafe_b64decode(p)); print(json.dumps({k: d.get(k) for k in ['sub','aud','iss','repository','event_name']}, indent=2))"
+      #     echo "Role being requested: ${{ vars.AWS_PLAN_ROLE_ARN }}"
+      #     echo "Region: ${{ vars.AWS_REGION }}"
+
+      - name: Log in to AWS (read-only PLAN role)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Connect to the ${{ matrix.environment }} notebook (state)
+        run: terraform init -reconfigure -backend-config=environments/retailco/${{ matrix.environment }}.backend.hcl
+
+      - name: Plan ${{ matrix.environment }}
+        run: |
+          terraform plan -lock-timeout=5m -no-color \
+            -var-file=environments/retailco/${{ matrix.environment }}.tfvars \
+            -out=tfplan
+          terraform show -no-color tfplan > plan.txt
+
+      - name: Show the plan on the Summary page
+        if: always()
+        run: |
+          {
+            echo "## Terraform plan - ${{ matrix.environment }}"
+            echo '```'
+            grep -E '^(Plan:|No changes)' plan.txt || echo "(plan did not finish - see the step log)"
+            echo '```'
+            echo "<details><summary>Full plan</summary>"
+            echo
+            echo '```'
+            head -c 60000 plan.txt 2>/dev/null || true
+            echo '```'
+            echo "</details>"
+          } >> "$GITHUB_STEP_SUMMARY"

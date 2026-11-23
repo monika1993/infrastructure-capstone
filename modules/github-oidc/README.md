@@ -44,6 +44,7 @@ Every role also requires the token's audience to be `sts.amazonaws.com`.
 | `additional_roles` | `{}` | Extra roles: `{ name = { subjects = [...], policy_arns = [...] } }` |
 | `max_session_duration` | `3600` | Login lifetime in seconds |
 | `tags` | `{}` | Extra labels |
+| `github_repository_subject` | `null` | The repo as written in GitHub's ticket, if it includes ID numbers, e.g. `owner@123/name@456` |
 
 ## Outputs
 

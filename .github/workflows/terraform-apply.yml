@@ -1,0 +1,132 @@
+# -----------------------------------------------------------------------------
+# terraform-apply.yml - runs when a change is MERGED into main
+#
+#   merge ──► apply DEV (automatic) ──► wait for a person to approve ──► apply PROD
+#
+# Logs in with the APPLY role. That role only works inside the GitHub
+# Environments "dev" and "prod". "prod" has a Required reviewer in GitHub,
+# so the prod job waits until someone clicks "Approve".
+#
+# Can also be started by hand (Actions tab -> Terraform Apply -> Run workflow)
+# to apply OR destroy one environment - e.g. "destroy dev" after practising.
+# -----------------------------------------------------------------------------
+name: Terraform Apply
+
+on:
+  push:
+    branches: [main]
+    paths: # only run when infrastructure code changes, not for README edits
+      - "modules/**"
+      - "projects/01-three-tier-webapp/**"
+      - ".github/workflows/terraform-apply.yml"
+  workflow_dispatch:
+    inputs:
+      environment:
+        description: "Which environment?"
+        type: choice
+        options: [dev, prod]
+        default: dev
+      action:
+        description: "apply = build/update, destroy = delete everything in that environment"
+        type: choice
+        options: [apply, destroy]
+        default: apply
+
+permissions:
+  contents: read
+  id-token: write
+
+# Never run two applies at the same time.
+concurrency:
+  group: terraform-apply
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true"
+  TF_INPUT: "false"
+
+jobs:
+  # ---------------------------------------------------------------------------
+  # After a merge: dev first ...
+  # ---------------------------------------------------------------------------
+  apply-dev:
+    name: Apply dev
+    if: github.event_name == 'push'
+    runs-on: ubuntu-latest
+    environment: dev
+    defaults:
+      run:
+        working-directory: projects/01-three-tier-webapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Log in to AWS (APPLY role)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Connect to the dev notebook (state)
+        run: terraform init -reconfigure -backend-config=environments/retailco/dev.backend.hcl
+      - name: Plan dev
+        run: terraform plan -lock-timeout=5m -var-file=environments/retailco/dev.tfvars -out=tfplan
+      - name: Apply dev (exactly the plan above)
+        run: terraform apply -lock-timeout=5m tfplan
+
+  # ---------------------------------------------------------------------------
+  # ... then prod, only after dev worked AND a person approved.
+  # ---------------------------------------------------------------------------
+  apply-prod:
+    name: Apply prod (needs approval)
+    if: github.event_name == 'push'
+    needs: apply-dev
+    runs-on: ubuntu-latest
+    environment: prod # <- the Required reviewer rule makes this job wait
+    defaults:
+      run:
+        working-directory: projects/01-three-tier-webapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Log in to AWS (APPLY role)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Connect to the prod notebook (state)
+        run: terraform init -reconfigure -backend-config=environments/retailco/prod.backend.hcl
+      - name: Plan prod
+        run: terraform plan -lock-timeout=5m -var-file=environments/retailco/prod.tfvars -out=tfplan
+      - name: Apply prod (exactly the plan above)
+        run: terraform apply -lock-timeout=5m tfplan
+
+  # ---------------------------------------------------------------------------
+  # Started by hand: apply or destroy ONE environment.
+  # Choosing prod still waits for approval (same Environment rule).
+  # ---------------------------------------------------------------------------
+  manual:
+    name: ${{ inputs.action }} ${{ inputs.environment }} (manual)
+    if: github.event_name == 'workflow_dispatch'
+    runs-on: ubuntu-latest
+    environment: ${{ inputs.environment }}
+    defaults:
+      run:
+        working-directory: projects/01-three-tier-webapp
+    steps:
+      - uses: actions/checkout@v4
+      - uses: hashicorp/setup-terraform@v3
+      - name: Log in to AWS (APPLY role)
+        uses: aws-actions/configure-aws-credentials@v4
+        with:
+          role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+      - name: Connect to the ${{ inputs.environment }} notebook (state)
+        run: terraform init -reconfigure -backend-config=environments/retailco/${{ inputs.environment }}.backend.hcl
+      - name: Plan (${{ inputs.action }})
+        run: |
+          DESTROY_FLAG=""
+          if [ "${{ inputs.action }}" = "destroy" ]; then DESTROY_FLAG="-destroy"; fi
+          terraform plan -lock-timeout=5m $DESTROY_FLAG \
+            -var-file=environments/retailco/${{ inputs.environment }}.tfvars \
+            -out=tfplan
+      - name: Run it (exactly the plan above)
+        run: terraform apply -lock-timeout=5m tfplan
