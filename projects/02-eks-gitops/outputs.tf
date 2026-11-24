@@ -43,3 +43,8 @@ output "kms_key_alias" {
   description = "Friendly name of the key, e.g. alias/retailco-eks-dev."
   value       = module.kms.alias_name
 }
+
+output "ecr_repository_urls" {
+  description = "App name -> image address (used in the gitops-apps repo)."
+  value       = module.ecr.repository_urls
+}

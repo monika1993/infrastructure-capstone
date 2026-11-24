@@ -26,3 +26,8 @@ flow_logs_retention_days = 90
 
 # Encryption - longest safety window for prod (30 days to cancel a mistake)
 kms_deletion_window_days = 30
+
+# Container images - destroy is blocked while images exist (prod safety)
+ecr_repository_names = ["sample-app"]
+ecr_force_delete     = false
+ecr_max_image_count  = 50

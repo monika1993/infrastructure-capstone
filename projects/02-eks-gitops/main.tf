@@ -61,3 +61,19 @@ module "kms" {
   description             = "Encryption key for ${local.name_prefix}: Kubernetes secrets and cluster logs"
   deletion_window_in_days = var.kms_deletion_window_days
 }
+
+# -----------------------------------------------------------------------------
+# Step 4: private image stores (one per app).
+# Images are encrypted with the client's key from Step 3.
+# Tags can never be overwritten (IMMUTABLE - the module default), so the
+# image version written in Git is exactly what runs in the cluster.
+# -----------------------------------------------------------------------------
+module "ecr" {
+  source = "../../modules/ecr"
+
+  name_prefix      = local.name_prefix
+  repository_names = var.ecr_repository_names
+  kms_key_arn      = module.kms.key_arn
+  force_delete     = var.ecr_force_delete
+  max_image_count  = var.ecr_max_image_count
+}

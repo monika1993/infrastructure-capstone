@@ -25,3 +25,8 @@ flow_logs_retention_days = 7
 
 # Encryption - short safety window for dev, so a destroyed key is gone sooner
 kms_deletion_window_days = 7
+
+# Container images - destroy may delete stores with images in them (dev only)
+ecr_repository_names = ["sample-app"]
+ecr_force_delete     = true
+ecr_max_image_count  = 10
