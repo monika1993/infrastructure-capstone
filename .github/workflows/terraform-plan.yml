@@ -2,11 +2,26 @@
 # terraform-plan.yml - runs on every PULL REQUEST to main
 #
 # The "automatic checks" a change must pass before it can be merged:
-#   1. checks ... is the code neatly formatted? is it valid Terraform?
-#   2. plan ..... what WOULD change in dev and in prod? (read-only - changes nothing)
+#   1. Checks ....... is the code neatly formatted? is every project valid?
+#                     and WHICH projects does this pull request touch?
+#   2. Plan (dev) ... for each touched project: what WOULD change in dev?
+#      Plan (prod) .. the same for prod. (Read-only - changes nothing.)
+#
+# A project is "touched" when its own folder changed, OR when it uses a
+# module that changed. Examples:
+#   a change in modules/eks/  -> only 02-eks-gitops (only it uses eks)
+#   a change in modules/vpc/  -> 01-three-tier-webapp AND 02-eks-gitops
+#   a README change only      -> nothing to plan (the checks still pass)
+#
+# Projects are found automatically: any folder in projects/ that has
+# environments/<client>/dev.tfvars. 00-github-access has no dev.tfvars, so it
+# is only validated here, never planned (an admin runs it from a laptop).
 #
 # Logs in to AWS with the read-only PLAN role (no stored keys - OIDC).
-# The plan is shown on the run's Summary page, so the reviewer can read it.
+# The plans are shown on the run's Summary page for the reviewer.
+#
+# DO NOT rename the jobs "Checks (format + validate)", "Plan (dev)" and
+# "Plan (prod)" - the ruleset waits for checks with exactly these names.
 # -----------------------------------------------------------------------------
 name: Terraform Plan
 
@@ -26,17 +41,23 @@ concurrency:
 env:
   TF_IN_AUTOMATION: "true" # tells Terraform it runs in a pipeline (shorter messages)
   TF_INPUT: "false"        # never stop and wait for typed answers
+  CLIENT: retailco         # use the files in environments/<CLIENT>/
 
 jobs:
   # ---------------------------------------------------------------------------
-  # 1. Format and validate - no AWS login needed
+  # 1. Format, validate, and work out which projects are touched.
+  #    No AWS login needed.
   # ---------------------------------------------------------------------------
   checks:
     name: Checks (format + validate)
     runs-on: ubuntu-latest
+    outputs:
+      projects: ${{ steps.touched.outputs.projects }} # e.g. ["02-eks-gitops"]
     steps:
-      - name: Get the code
+      - name: Get the code (full history, so we can compare with main)
         uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
 
       - name: Install Terraform
         uses: hashicorp/setup-terraform@v3
@@ -44,20 +65,50 @@ jobs:
       - name: Is the code neatly formatted?
         run: terraform fmt -check -recursive -diff
 
-      - name: Is 00-github-access valid?
-        working-directory: projects/00-github-access
+      - name: Is every project valid?
         run: |
-          terraform init -backend=false
-          terraform validate
+          for dir in projects/*/; do
+            echo "::group::validate ${dir}"
+            (cd "${dir}" && terraform init -backend=false && terraform validate)
+            echo "::endgroup::"
+          done
 
-      - name: Is 01-three-tier-webapp valid?
-        working-directory: projects/01-three-tier-webapp
+      - name: Which projects does this pull request touch?
+        id: touched
+        env:
+          BASE_SHA: ${{ github.event.pull_request.base.sha }}
         run: |
-          terraform init -backend=false
-          terraform validate
+          changed=$(git diff --name-only "${BASE_SHA}" HEAD)
+          echo "Files changed in this pull request:"
+          echo "${changed}"
+
+          # Names of the modules that changed, e.g. "eks ecr"
+          modules=$(echo "${changed}" | grep '^modules/' | cut -d/ -f2 | sort -u || true)
+
+          touched=()
+          for dir in projects/*/; do
+            p=$(basename "${dir}")
+            # Only projects with dev.tfvars are deployed by the pipeline
+            [ -f "${dir}environments/${CLIENT}/dev.tfvars" ] || continue
+
+            hit=no
+            # its own folder changed?
+            if echo "${changed}" | grep -q "^projects/${p}/"; then hit=yes; fi
+            # does it use a module that changed? (looks for "../../modules/<name>")
+            for m in ${modules}; do
+              if grep -qs "modules/${m}\"" "${dir}"*.tf; then hit=yes; fi
+            done
+
+            if [ "${hit}" = yes ]; then touched+=("${p}"); fi
+          done
+
+          json=$(jq -cn '$ARGS.positional' --args "${touched[@]}")
+          echo "Projects to plan: ${json}"
+          echo "projects=${json}" >> "$GITHUB_OUTPUT"
 
   # ---------------------------------------------------------------------------
-  # 2. Plan dev and prod (two copies of this job run side by side)
+  # 2. Plan dev and prod (two copies of this job run side by side).
+  #    Each copy plans every touched project, one after the other.
   # NOTE: no "environment:" here on purpose - the read-only PLAN role only
   # trusts pull requests, not GitHub Environments.
   # ---------------------------------------------------------------------------
@@ -69,9 +120,9 @@ jobs:
       fail-fast: false
       matrix:
         environment: [dev, prod]
-    defaults:
-      run:
-        working-directory: projects/01-three-tier-webapp
+    env:
+      PROJECTS: ${{ needs.checks.outputs.projects }}
+      ENVIRONMENT: ${{ matrix.environment }}
     steps:
       - name: Get the code
         uses: actions/checkout@v4
@@ -80,43 +131,52 @@ jobs:
         uses: hashicorp/setup-terraform@v3
         with:
           terraform_wrapper: false # plain output, easier to save to a file
-      
-      # - name: "Debug (temporary): what does GitHub's ticket say?"
-      #   run: |
-      #     curl -sS -H "Authorization: bearer $ACTIONS_ID_TOKEN_REQUEST_TOKEN" \
-      #       "$ACTIONS_ID_TOKEN_REQUEST_URL&audience=sts.amazonaws.com" \
-      #       | python3 -c "import sys,json,base64; t=json.load(sys.stdin)['value']; p=t.split('.')[1]; p+='='*(-len(p)%4); d=json.loads(base64.urlsafe_b64decode(p)); print(json.dumps({k: d.get(k) for k in ['sub','aud','iss','repository','event_name']}, indent=2))"
-      #     echo "Role being requested: ${{ vars.AWS_PLAN_ROLE_ARN }}"
-      #     echo "Region: ${{ vars.AWS_REGION }}"
+
+      # (paste your commented-out debug step back here)
 
       - name: Log in to AWS (read-only PLAN role)
+        if: needs.checks.outputs.projects != '[]'
         uses: aws-actions/configure-aws-credentials@v4
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
 
-      - name: Connect to the ${{ matrix.environment }} notebook (state)
-        run: terraform init -reconfigure -backend-config=environments/retailco/${{ matrix.environment }}.backend.hcl
-
-      - name: Plan ${{ matrix.environment }}
+      - name: Plan every touched project (${{ matrix.environment }})
         run: |
-          terraform plan -lock-timeout=5m -no-color \
-            -var-file=environments/retailco/${{ matrix.environment }}.tfvars \
-            -out=tfplan
-          terraform show -no-color tfplan > plan.txt
+          if [ "${PROJECTS}" = "[]" ]; then
+            echo "This pull request touches no project - nothing to plan."
+            exit 0
+          fi
+          for p in $(echo "${PROJECTS}" | jq -r '.[]'); do
+            echo "::group::${p} - ${ENVIRONMENT}"
+            cd "${GITHUB_WORKSPACE}/projects/${p}"
+            terraform init -reconfigure -backend-config="environments/${CLIENT}/${ENVIRONMENT}.backend.hcl"
+            terraform plan -lock-timeout=5m -no-color \
+              -var-file="environments/${CLIENT}/${ENVIRONMENT}.tfvars" \
+              -out=tfplan
+            terraform show -no-color tfplan > "${GITHUB_WORKSPACE}/plan-${p}.txt"
+            echo "::endgroup::"
+          done
 
-      - name: Show the plan on the Summary page
+      - name: Show the plans on the Summary page
         if: always()
         run: |
-          {
-            echo "## Terraform plan - ${{ matrix.environment }}"
-            echo '```'
-            grep -E '^(Plan:|No changes)' plan.txt || echo "(plan did not finish - see the step log)"
-            echo '```'
-            echo "<details><summary>Full plan</summary>"
-            echo
-            echo '```'
-            head -c 60000 plan.txt 2>/dev/null || true
-            echo '```'
-            echo "</details>"
-          } >> "$GITHUB_STEP_SUMMARY"
+          if [ "${PROJECTS}" = "[]" ]; then
+            echo "## ${ENVIRONMENT}: no project touched - nothing to plan" >> "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+          for p in $(echo "${PROJECTS}" | jq -r '.[]'); do
+            f="${GITHUB_WORKSPACE}/plan-${p}.txt"
+            {
+              echo "## Terraform plan - ${p} - ${ENVIRONMENT}"
+              echo '```'
+              grep -E '^(Plan:|No changes)' "${f}" 2>/dev/null || echo "(plan did not finish - see the step log)"
+              echo '```'
+              echo "<details><summary>Full plan</summary>"
+              echo
+              echo '```'
+              head -c 60000 "${f}" 2>/dev/null || true
+              echo '```'
+              echo "</details>"
+            } >> "$GITHUB_STEP_SUMMARY"
+          done
