@@ -89,3 +89,11 @@ variable "flow_logs_retention_days" {
   type        = number
   default     = 30
 }
+
+# ---- Encryption (passed to the kms module) ----------------------------------
+
+variable "kms_deletion_window_days" {
+  description = "Days AWS waits before really deleting the key after destroy (7-30). Short for dev, long for prod."
+  type        = number
+  default     = 30
+}

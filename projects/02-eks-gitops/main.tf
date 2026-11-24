@@ -46,3 +46,18 @@ module "vpc" {
     "kubernetes.io/role/internal-elb" = "1"
   }
 }
+
+# -----------------------------------------------------------------------------
+# Step 3: the client's own encryption key.
+# Same kms module as Project 1. Used from Step 5 for:
+#   - Kubernetes secrets (EKS "envelope encryption")
+#   - the cluster's log group
+# No alert topic in this project, so no extra AWS services are listed.
+# -----------------------------------------------------------------------------
+module "kms" {
+  source = "../../modules/kms"
+
+  name_prefix             = local.name_prefix
+  description             = "Encryption key for ${local.name_prefix}: Kubernetes secrets and cluster logs"
+  deletion_window_in_days = var.kms_deletion_window_days
+}

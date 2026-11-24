@@ -23,3 +23,6 @@ subnet_newbits           = 6 # /22 subnets, 1019 IPs each
 nat_gateway_mode         = "per_az"
 enable_flow_logs         = true
 flow_logs_retention_days = 90
+
+# Encryption - longest safety window for prod (30 days to cancel a mistake)
+kms_deletion_window_days = 30

@@ -22,3 +22,6 @@ subnet_newbits           = 8        # /24 subnets, 251 IPs each - plenty for a 2
 nat_gateway_mode         = "single" # one NAT gateway - destroy when not practising
 enable_flow_logs         = true
 flow_logs_retention_days = 7
+
+# Encryption - short safety window for dev, so a destroyed key is gone sooner
+kms_deletion_window_days = 7

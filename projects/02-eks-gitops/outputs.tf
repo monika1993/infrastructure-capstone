@@ -33,3 +33,13 @@ output "nat_gateway_public_ips" {
   description = "Outbound public IPs of the private subnets."
   value       = module.vpc.nat_gateway_public_ips
 }
+
+output "kms_key_arn" {
+  description = "ARN of the client's encryption key."
+  value       = module.kms.key_arn
+}
+
+output "kms_key_alias" {
+  description = "Friendly name of the key, e.g. alias/retailco-eks-dev."
+  value       = module.kms.alias_name
+}
