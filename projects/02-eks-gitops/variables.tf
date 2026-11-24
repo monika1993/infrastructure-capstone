@@ -97,3 +97,23 @@ variable "kms_deletion_window_days" {
   type        = number
   default     = 30
 }
+
+# ---- Container images (passed to the ecr module) ----------------------------
+
+variable "ecr_repository_names" {
+  description = "One image store per app, e.g. [\"sample-app\"]."
+  type        = list(string)
+  default     = ["sample-app"]
+}
+
+variable "ecr_force_delete" {
+  description = "true = destroy also deletes stores that still have images (dev). false = destroy stops if images exist (prod safety)."
+  type        = bool
+  default     = false
+}
+
+variable "ecr_max_image_count" {
+  description = "Keep only the newest N images per app."
+  type        = number
+  default     = 30
+}
