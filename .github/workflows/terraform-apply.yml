@@ -1,14 +1,20 @@
 # -----------------------------------------------------------------------------
 # terraform-apply.yml - runs when a change is MERGED into main
 #
-#   merge ──► apply DEV (automatic) ──► wait for a person to approve ──► apply PROD
+#   merge ──► which projects changed? ──► apply DEV (automatic)
+#                                        ──► wait for approval ──► apply PROD
+#
+# Only the projects the merge touched are applied (same rule as the plan:
+# its own folder changed, or it uses a module that changed). One job runs per
+# project, e.g. "Apply dev (02-eks-gitops)".
 #
 # Logs in with the APPLY role. That role only works inside the GitHub
-# Environments "dev" and "prod". "prod" has a Required reviewer in GitHub,
-# so the prod job waits until someone clicks "Approve".
+# Environments "dev" and "prod". "prod" has Required reviewers in GitHub,
+# so the prod jobs wait until someone clicks "Approve" (or "Reject").
 #
-# Can also be started by hand (Actions tab -> Terraform Apply -> Run workflow)
-# to apply OR destroy one environment - e.g. "destroy dev" after practising.
+# Can also be started by hand (Actions tab -> Terraform Apply -> Run workflow):
+# pick the PROJECT, the ENVIRONMENT and APPLY or DESTROY.
+# e.g. "02-eks-gitops / dev / destroy" at the end of a practice day.
 # -----------------------------------------------------------------------------
 name: Terraform Apply
 
@@ -17,17 +23,22 @@ on:
     branches: [main]
     paths: # only run when infrastructure code changes, not for README edits
       - "modules/**"
-      - "projects/01-three-tier-webapp/**"
-      - ".github/workflows/terraform-apply.yml"
+      - "projects/**"
+      - "!projects/00-github-access/**" # run by an admin from a laptop, never here
   workflow_dispatch:
     inputs:
+      project:
+        description: "Which project?"
+        type: choice
+        options: [02-eks-gitops, 01-three-tier-webapp] # add new projects here
+        default: 02-eks-gitops
       environment:
         description: "Which environment?"
         type: choice
         options: [dev, prod]
         default: dev
       action:
-        description: "apply = build/update, destroy = delete everything in that environment"
+        description: "apply = build/update, destroy = delete everything in that project + environment"
         type: choice
         options: [apply, destroy]
         default: apply
@@ -37,6 +48,8 @@ permissions:
   id-token: write
 
 # Never run two applies at the same time.
+# (A prod job waiting for approval holds this place in the queue -
+#  approve or reject it, do not leave it waiting.)
 concurrency:
   group: terraform-apply
   cancel-in-progress: false
@@ -44,19 +57,69 @@ concurrency:
 env:
   TF_IN_AUTOMATION: "true"
   TF_INPUT: "false"
+  CLIENT: retailco # use the files in environments/<CLIENT>/
 
 jobs:
   # ---------------------------------------------------------------------------
-  # After a merge: dev first ...
+  # After a merge: which projects did it touch?
   # ---------------------------------------------------------------------------
-  apply-dev:
-    name: Apply dev
+  touched:
+    name: Which projects changed?
     if: github.event_name == 'push'
     runs-on: ubuntu-latest
+    outputs:
+      projects: ${{ steps.touched.outputs.projects }} # e.g. ["02-eks-gitops"]
+    steps:
+      - name: Get the code (full history, so we can compare)
+        uses: actions/checkout@v4
+        with:
+          fetch-depth: 0
+
+      - name: Which projects does this merge touch?
+        id: touched
+        env:
+          BASE_SHA: ${{ github.event.before }} # main as it was before the merge
+        run: |
+          changed=$(git diff --name-only "${BASE_SHA}" HEAD)
+          echo "Files changed by this merge:"
+          echo "${changed}"
+
+          modules=$(echo "${changed}" | grep '^modules/' | cut -d/ -f2 | sort -u || true)
+
+          touched=()
+          for dir in projects/*/; do
+            p=$(basename "${dir}")
+            [ -f "${dir}environments/${CLIENT}/dev.tfvars" ] || continue
+
+            hit=no
+            if echo "${changed}" | grep -q "^projects/${p}/"; then hit=yes; fi
+            for m in ${modules}; do
+              if grep -qs "modules/${m}\"" "${dir}"*.tf; then hit=yes; fi
+            done
+
+            if [ "${hit}" = yes ]; then touched+=("${p}"); fi
+          done
+
+          json=$(jq -cn '$ARGS.positional' --args "${touched[@]}")
+          echo "Projects to apply: ${json}"
+          echo "projects=${json}" >> "$GITHUB_OUTPUT"
+
+  # ---------------------------------------------------------------------------
+  # ... dev first, one job per touched project ...
+  # ---------------------------------------------------------------------------
+  apply-dev:
+    name: Apply dev (${{ matrix.project }})
+    needs: touched
+    if: needs.touched.outputs.projects != '[]'
+    runs-on: ubuntu-latest
     environment: dev
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.touched.outputs.projects) }}
     defaults:
       run:
-        working-directory: projects/01-three-tier-webapp
+        working-directory: projects/${{ matrix.project }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -66,24 +129,27 @@ jobs:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - name: Connect to the dev notebook (state)
-        run: terraform init -reconfigure -backend-config=environments/retailco/dev.backend.hcl
+        run: terraform init -reconfigure -backend-config=environments/${{ env.CLIENT }}/dev.backend.hcl
       - name: Plan dev
-        run: terraform plan -lock-timeout=5m -var-file=environments/retailco/dev.tfvars -out=tfplan
+        run: terraform plan -lock-timeout=5m -var-file=environments/${{ env.CLIENT }}/dev.tfvars -out=tfplan
       - name: Apply dev (exactly the plan above)
         run: terraform apply -lock-timeout=5m tfplan
 
   # ---------------------------------------------------------------------------
-  # ... then prod, only after dev worked AND a person approved.
+  # ... then prod, only after ALL dev jobs worked AND a person approved.
   # ---------------------------------------------------------------------------
   apply-prod:
-    name: Apply prod (needs approval)
-    if: github.event_name == 'push'
-    needs: apply-dev
+    name: Apply prod (${{ matrix.project }}) - needs approval
+    needs: [touched, apply-dev]
     runs-on: ubuntu-latest
-    environment: prod # <- the Required reviewer rule makes this job wait
+    environment: prod # <- the Required reviewers rule makes this job wait
+    strategy:
+      fail-fast: false
+      matrix:
+        project: ${{ fromJSON(needs.touched.outputs.projects) }}
     defaults:
       run:
-        working-directory: projects/01-three-tier-webapp
+        working-directory: projects/${{ matrix.project }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -93,24 +159,24 @@ jobs:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - name: Connect to the prod notebook (state)
-        run: terraform init -reconfigure -backend-config=environments/retailco/prod.backend.hcl
+        run: terraform init -reconfigure -backend-config=environments/${{ env.CLIENT }}/prod.backend.hcl
       - name: Plan prod
-        run: terraform plan -lock-timeout=5m -var-file=environments/retailco/prod.tfvars -out=tfplan
+        run: terraform plan -lock-timeout=5m -var-file=environments/${{ env.CLIENT }}/prod.tfvars -out=tfplan
       - name: Apply prod (exactly the plan above)
         run: terraform apply -lock-timeout=5m tfplan
 
   # ---------------------------------------------------------------------------
-  # Started by hand: apply or destroy ONE environment.
+  # Started by hand: apply or destroy ONE project in ONE environment.
   # Choosing prod still waits for approval (same Environment rule).
   # ---------------------------------------------------------------------------
   manual:
-    name: ${{ inputs.action }} ${{ inputs.environment }} (manual)
+    name: ${{ inputs.action }} ${{ inputs.project }} ${{ inputs.environment }} (manual)
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     environment: ${{ inputs.environment }}
     defaults:
       run:
-        working-directory: projects/01-three-tier-webapp
+        working-directory: projects/${{ inputs.project }}
     steps:
       - uses: actions/checkout@v4
       - uses: hashicorp/setup-terraform@v3
@@ -120,13 +186,16 @@ jobs:
           role-to-assume: ${{ vars.AWS_APPLY_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}
       - name: Connect to the ${{ inputs.environment }} notebook (state)
-        run: terraform init -reconfigure -backend-config=environments/retailco/${{ inputs.environment }}.backend.hcl
+        run: terraform init -reconfigure -backend-config=environments/${{ env.CLIENT }}/${{ inputs.environment }}.backend.hcl
       - name: Plan (${{ inputs.action }})
+        env:
+          ACTION: ${{ inputs.action }}
+          ENVIRONMENT: ${{ inputs.environment }}
         run: |
           DESTROY_FLAG=""
-          if [ "${{ inputs.action }}" = "destroy" ]; then DESTROY_FLAG="-destroy"; fi
-          terraform plan -lock-timeout=5m $DESTROY_FLAG \
-            -var-file=environments/retailco/${{ inputs.environment }}.tfvars \
+          if [ "${ACTION}" = "destroy" ]; then DESTROY_FLAG="-destroy"; fi
+          terraform plan -lock-timeout=5m ${DESTROY_FLAG} \
+            -var-file="environments/${CLIENT}/${ENVIRONMENT}.tfvars" \
             -out=tfplan
       - name: Run it (exactly the plan above)
         run: terraform apply -lock-timeout=5m tfplan
