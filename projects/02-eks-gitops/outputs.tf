@@ -48,3 +48,27 @@ output "ecr_repository_urls" {
   description = "App name -> image address (used in the gitops-apps repo)."
   value       = module.ecr.repository_urls
 }
+output "eks_cluster_name" {
+  description = "Name of the EKS cluster."
+  value       = module.eks.cluster_name
+}
+
+output "eks_cluster_endpoint" {
+  description = "Address of the Kubernetes API."
+  value       = module.eks.cluster_endpoint
+}
+
+output "eks_cluster_version" {
+  description = "Kubernetes version running."
+  value       = module.eks.cluster_version
+}
+
+output "eks_oidc_provider_arn" {
+  description = "IRSA trust link (used in Step 6)."
+  value       = module.eks.oidc_provider_arn
+}
+
+output "kubeconfig_command" {
+  description = "Run this on your laptop to connect kubectl to the cluster."
+  value       = "aws eks update-kubeconfig --region ${var.aws_region} --name ${module.eks.cluster_name}"
+}

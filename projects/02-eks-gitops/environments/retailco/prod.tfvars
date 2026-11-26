@@ -31,3 +31,24 @@ kms_deletion_window_days = 30
 ecr_repository_names = ["sample-app"]
 ecr_force_delete     = false
 ecr_max_image_count  = 50
+
+# Kubernetes cluster - bigger servers, more of them, all logs kept longer
+kubernetes_version      = "1.37"
+eks_log_types           = ["api", "audit", "authenticator", "controllerManager", "scheduler"]
+eks_log_retention_days  = 90
+eks_node_instance_types = ["m6i.large"]
+eks_node_capacity_type  = "ON_DEMAND"
+eks_node_desired_size   = 3
+eks_node_min_size       = 3
+eks_node_max_size       = 6
+eks_node_disk_size_gb   = 50
+
+# Who may use kubectl on this cluster (same account as dev in this course;
+# a real client would have a separate prod account with its own roles)
+eks_admin_principal_arns = [
+  "arn:aws:iam::639267898581:role/retailco-github-apply",
+  "arn:aws:iam::639267898581:user/devops-cli",
+]
+eks_viewer_principal_arns = [
+  "arn:aws:iam::639267898581:role/retailco-github-plan",
+]

@@ -77,3 +77,35 @@ module "ecr" {
   force_delete     = var.ecr_force_delete
   max_image_count  = var.ecr_max_image_count
 }
+
+# -----------------------------------------------------------------------------
+# Step 5: the Kubernetes cluster and its worker nodes.
+# - control plane and nodes in the PRIVATE subnets
+# - Kubernetes secrets and control plane logs locked with the client's key
+# - who may use kubectl is listed in tfvars (admins and viewers)
+# -----------------------------------------------------------------------------
+module "eks" {
+  source = "../../modules/eks"
+
+  cluster_name       = local.cluster_name
+  kubernetes_version = var.kubernetes_version
+  subnet_ids         = module.vpc.private_subnet_ids
+
+  endpoint_public_access = var.eks_endpoint_public_access
+  public_access_cidrs    = var.eks_public_access_cidrs
+  enabled_log_types      = var.eks_log_types
+  log_retention_days     = var.eks_log_retention_days
+
+  enable_secrets_encryption = true
+  kms_key_arn               = module.kms.key_arn
+
+  node_instance_types = var.eks_node_instance_types
+  node_capacity_type  = var.eks_node_capacity_type
+  node_desired_size   = var.eks_node_desired_size
+  node_min_size       = var.eks_node_min_size
+  node_max_size       = var.eks_node_max_size
+  node_disk_size_gb   = var.eks_node_disk_size_gb
+
+  admin_principal_arns  = var.eks_admin_principal_arns
+  viewer_principal_arns = var.eks_viewer_principal_arns
+}
