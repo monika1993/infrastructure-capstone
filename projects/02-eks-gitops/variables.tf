@@ -196,3 +196,10 @@ variable "eks_viewer_principal_arns" {
   type        = list(string)
   default     = []
 }
+# ---- App permissions (IRSA) and add-ons -------------------------------------
+
+variable "enable_load_balancer_controller" {
+  description = "Install the AWS Load Balancer Controller (Step 7). This step creates its IRSA role."
+  type        = bool
+  default     = true
+}

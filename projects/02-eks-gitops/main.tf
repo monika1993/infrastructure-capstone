@@ -109,3 +109,20 @@ module "eks" {
   admin_principal_arns  = var.eks_admin_principal_arns
   viewer_principal_arns = var.eks_viewer_principal_arns
 }
+# -----------------------------------------------------------------------------
+# Step 6: IRSA - an AWS badge for ONE app inside the cluster.
+# The AWS Load Balancer Controller (installed in Step 7) creates load
+# balancers for our apps, so it needs ELB/EC2 permissions. Only its own
+# service account "kube-system:aws-load-balancer-controller" may use them.
+# -----------------------------------------------------------------------------
+module "irsa_load_balancer_controller" {
+  source = "../../modules/irsa"
+  count  = var.enable_load_balancer_controller ? 1 : 0
+
+  role_name         = "${local.name_prefix}-aws-load-balancer-controller"
+  oidc_provider_arn = module.eks.oidc_provider_arn
+  oidc_issuer       = module.eks.oidc_issuer
+  service_accounts  = ["kube-system:aws-load-balancer-controller"]
+
+  attach_load_balancer_controller_policy = true
+}

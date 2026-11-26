@@ -50,3 +50,6 @@ eks_admin_principal_arns = [
 eks_viewer_principal_arns = [
   "arn:aws:iam::639267898581:role/retailco-github-plan", # the pipeline (plan role) - read only
 ]
+
+# App permissions (IRSA) - the load balancer controller gets its own role
+enable_load_balancer_controller = true
