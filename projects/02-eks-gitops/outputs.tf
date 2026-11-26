@@ -72,3 +72,7 @@ output "kubeconfig_command" {
   description = "Run this on your laptop to connect kubectl to the cluster."
   value       = "aws eks update-kubeconfig --region ${var.aws_region} --name ${module.eks.cluster_name}"
 }
+output "load_balancer_controller_role_arn" {
+  description = "IRSA role for the AWS Load Balancer Controller (null if turned off)."
+  value       = var.enable_load_balancer_controller ? module.irsa_load_balancer_controller[0].role_arn : null
+}
