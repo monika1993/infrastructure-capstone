@@ -55,12 +55,12 @@ jobs:
       projects: ${{ steps.touched.outputs.projects }} # e.g. ["02-eks-gitops"]
     steps:
       - name: Get the code (full history, so we can compare with main)
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
         with:
           fetch-depth: 0
 
       - name: Install Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
 
       - name: Is the code neatly formatted?
         run: terraform fmt -check -recursive -diff
@@ -125,10 +125,10 @@ jobs:
       ENVIRONMENT: ${{ matrix.environment }}
     steps:
       - name: Get the code
-        uses: actions/checkout@v4
+        uses: actions/checkout@v6
 
       - name: Install Terraform
-        uses: hashicorp/setup-terraform@v3
+        uses: hashicorp/setup-terraform@v4
         with:
           terraform_wrapper: false # plain output, easier to save to a file
 
@@ -136,7 +136,7 @@ jobs:
 
       - name: Log in to AWS (read-only PLAN role)
         if: needs.checks.outputs.projects != '[]'
-        uses: aws-actions/configure-aws-credentials@v4
+        uses: aws-actions/configure-aws-credentials@v6
         with:
           role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
           aws-region: ${{ vars.AWS_REGION }}

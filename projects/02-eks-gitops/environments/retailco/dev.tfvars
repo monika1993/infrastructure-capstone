@@ -30,3 +30,23 @@ kms_deletion_window_days = 7
 ecr_repository_names = ["sample-app"]
 ecr_force_delete     = true
 ecr_max_image_count  = 10
+
+# Kubernetes cluster - small and cheap for dev
+kubernetes_version      = "1.37"                     # newest version in STANDARD support (check command in Step 5)
+eks_log_types           = ["audit", "authenticator"] # who did what + who logged in
+eks_log_retention_days  = 7
+eks_node_instance_types = ["t3.medium"]
+eks_node_capacity_type  = "ON_DEMAND"
+eks_node_desired_size   = 2
+eks_node_min_size       = 2
+eks_node_max_size       = 3
+eks_node_disk_size_gb   = 30
+
+# Who may use kubectl on this cluster
+eks_admin_principal_arns = [
+  "arn:aws:iam::639267898581:role/retailco-github-apply", # the pipeline (apply role) - needs admin for Steps 6-7
+  "arn:aws:iam::639267898581:user/devops-cli",            # you, from your laptop
+]
+eks_viewer_principal_arns = [
+  "arn:aws:iam::639267898581:role/retailco-github-plan", # the pipeline (plan role) - read only
+]

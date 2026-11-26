@@ -117,3 +117,82 @@ variable "ecr_max_image_count" {
   type        = number
   default     = 30
 }
+
+# ---- Kubernetes cluster (passed to the eks module) --------------------------
+
+variable "kubernetes_version" {
+  description = "Kubernetes version, e.g. '1.37'. Pick the newest one in STANDARD support."
+  type        = string
+}
+
+variable "eks_endpoint_public_access" {
+  description = "Can the cluster API be reached from the internet (your laptop, GitHub runners)?"
+  type        = bool
+  default     = true
+}
+
+variable "eks_public_access_cidrs" {
+  description = "Internet IP ranges allowed to reach the cluster API."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
+variable "eks_log_types" {
+  description = "Control plane logs to keep: api, audit, authenticator, controllerManager, scheduler."
+  type        = list(string)
+  default     = ["api", "audit", "authenticator"]
+}
+
+variable "eks_log_retention_days" {
+  description = "Days to keep the control plane logs."
+  type        = number
+  default     = 30
+}
+
+variable "eks_node_instance_types" {
+  description = "Server sizes for the worker nodes."
+  type        = list(string)
+  default     = ["t3.medium"]
+}
+
+variable "eks_node_capacity_type" {
+  description = "ON_DEMAND or SPOT (cheaper, can be taken back by AWS)."
+  type        = string
+  default     = "ON_DEMAND"
+}
+
+variable "eks_node_desired_size" {
+  description = "How many worker nodes normally."
+  type        = number
+  default     = 2
+}
+
+variable "eks_node_min_size" {
+  description = "Never fewer worker nodes than this."
+  type        = number
+  default     = 2
+}
+
+variable "eks_node_max_size" {
+  description = "Never more worker nodes than this."
+  type        = number
+  default     = 3
+}
+
+variable "eks_node_disk_size_gb" {
+  description = "Disk size of each worker node in GB."
+  type        = number
+  default     = 30
+}
+
+variable "eks_admin_principal_arns" {
+  description = "IAM roles/users with FULL admin in the cluster: the pipeline's apply role and your own login."
+  type        = list(string)
+  default     = []
+}
+
+variable "eks_viewer_principal_arns" {
+  description = "IAM roles/users that may only LOOK in the cluster: the pipeline's plan role."
+  type        = list(string)
+  default     = []
+}
