@@ -203,3 +203,18 @@ variable "enable_load_balancer_controller" {
   type        = bool
   default     = true
 }
+
+variable "eks_managed_addons" {
+  description = "EKS managed add-ons, name -> settings (all optional). Empty version = newest for the cluster's Kubernetes version."
+  type = map(object({
+    version                  = optional(string)
+    configuration_values     = optional(string)
+    service_account_role_arn = optional(string)
+  }))
+  default = {
+    vpc-cni        = {}
+    coredns        = {}
+    kube-proxy     = {}
+    metrics-server = {}
+  }
+}
