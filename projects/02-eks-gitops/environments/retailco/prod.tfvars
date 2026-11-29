@@ -55,3 +55,11 @@ eks_viewer_principal_arns = [
 
 # App permissions (IRSA) - the load balancer controller gets its own role
 enable_load_balancer_controller = true
+
+# Cluster add-ons - installed and kept patched by AWS (newest version for 1.37)
+eks_managed_addons = {
+  "vpc-cni"        = {}
+  "coredns"        = {}
+  "kube-proxy"     = {}
+  "metrics-server" = {}
+}

@@ -76,3 +76,8 @@ output "load_balancer_controller_role_arn" {
   description = "IRSA role for the AWS Load Balancer Controller (null if turned off)."
   value       = var.enable_load_balancer_controller ? module.irsa_load_balancer_controller[0].role_arn : null
 }
+
+output "eks_managed_addon_versions" {
+  description = "EKS managed add-on -> installed version."
+  value       = module.eks_addons.managed_addon_versions
+}

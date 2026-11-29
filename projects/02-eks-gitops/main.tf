@@ -126,3 +126,25 @@ module "irsa_load_balancer_controller" {
 
   attach_load_balancer_controller_policy = true
 }
+
+# -----------------------------------------------------------------------------
+# Step 7: cluster add-ons.
+# - EKS managed add-ons (AWS keeps them patched)
+# - AWS Load Balancer Controller (Helm), using its IRSA role from Step 6
+# depends_on: wait until the cluster AND its nodes are fully ready.
+# -----------------------------------------------------------------------------
+module "eks_addons" {
+  source = "../../modules/eks-addons"
+
+  cluster_name       = module.eks.cluster_name
+  kubernetes_version = module.eks.cluster_version
+  region             = var.aws_region
+  vpc_id             = module.vpc.vpc_id
+
+  managed_addons = var.eks_managed_addons
+
+  enable_load_balancer_controller   = var.enable_load_balancer_controller
+  load_balancer_controller_role_arn = var.enable_load_balancer_controller ? module.irsa_load_balancer_controller[0].role_arn : null
+
+  depends_on = [module.eks]
+}
