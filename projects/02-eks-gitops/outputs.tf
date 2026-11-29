@@ -81,3 +81,8 @@ output "eks_managed_addon_versions" {
   description = "EKS managed add-on -> installed version."
   value       = module.eks_addons.managed_addon_versions
 }
+
+output "argocd_ui_command" {
+  description = "Open the Argo CD screen on your laptop (then browse to https://localhost:8080)."
+  value       = "kubectl port-forward svc/argocd-server -n ${module.argocd.namespace} 8080:443"
+}

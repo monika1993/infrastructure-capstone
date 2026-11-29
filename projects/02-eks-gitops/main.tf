@@ -148,3 +148,24 @@ module "eks_addons" {
 
   depends_on = [module.eks]
 }
+
+# -----------------------------------------------------------------------------
+# Step 8: GitOps with Argo CD.
+# Argo CD keeps the cluster the same as <gitops_apps_path> in the gitops-apps
+# repo. depends_on: install it AFTER the add-ons (load balancer controller),
+# so at destroy time it is removed BEFORE them and its apps' load balancers
+# are cleaned up properly.
+# -----------------------------------------------------------------------------
+module "argocd" {
+  source = "../../modules/argocd"
+
+  cluster_name = module.eks.cluster_name
+  region       = var.aws_region
+
+  repo_url               = var.gitops_repo_url
+  repo_ssh_key_parameter = var.gitops_repo_ssh_key_parameter
+  target_revision        = var.gitops_repo_revision
+  apps_path              = var.gitops_apps_path
+
+  depends_on = [module.eks_addons]
+}

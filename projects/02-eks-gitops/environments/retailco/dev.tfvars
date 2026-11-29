@@ -61,3 +61,9 @@ eks_managed_addons = {
   "kube-proxy"     = {}
   "metrics-server" = {}
 }
+
+# GitOps - Argo CD deploys everything in gitops-apps/environments/dev
+gitops_repo_url               = "git@github.com:retailco-org/gitops-apps.git"
+gitops_repo_revision          = "main"
+gitops_apps_path              = "environments/dev"
+gitops_repo_ssh_key_parameter = "/retailco/eks/gitops-apps-deploy-key"
