@@ -218,3 +218,26 @@ variable "eks_managed_addons" {
     metrics-server = {}
   }
 }
+
+# ---- GitOps (passed to the argocd module) -----------------------------------
+
+variable "gitops_repo_url" {
+  description = "SSH address of the GitOps repo Argo CD watches, e.g. git@github.com:retailco-org/gitops-apps.git."
+  type        = string
+}
+
+variable "gitops_repo_revision" {
+  description = "Branch Argo CD follows."
+  type        = string
+  default     = "main"
+}
+
+variable "gitops_apps_path" {
+  description = "Folder in the GitOps repo for this environment, e.g. environments/dev."
+  type        = string
+}
+
+variable "gitops_repo_ssh_key_parameter" {
+  description = "SSM Parameter Store SecureString with the repo's read-only deploy key (created once by hand)."
+  type        = string
+}
