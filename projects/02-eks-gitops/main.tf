@@ -131,7 +131,9 @@ module "irsa_load_balancer_controller" {
 # Step 7: cluster add-ons.
 # - EKS managed add-ons (AWS keeps them patched)
 # - AWS Load Balancer Controller (Helm), using its IRSA role from Step 6
-# depends_on: wait until the cluster AND its nodes are fully ready.
+# depends_on: wait until the cluster, its nodes AND the whole network are
+# ready - and at destroy time, remove these BEFORE the network (NAT gateway,
+# subnets), so the controller can still reach AWS to delete app load balancers.
 # -----------------------------------------------------------------------------
 module "eks_addons" {
   source = "../../modules/eks-addons"
@@ -146,15 +148,16 @@ module "eks_addons" {
   enable_load_balancer_controller   = var.enable_load_balancer_controller
   load_balancer_controller_role_arn = var.enable_load_balancer_controller ? module.irsa_load_balancer_controller[0].role_arn : null
 
-  depends_on = [module.eks]
+  depends_on = [module.eks, module.vpc]
 }
 
 # -----------------------------------------------------------------------------
 # Step 8: GitOps with Argo CD.
 # Argo CD keeps the cluster the same as <gitops_apps_path> in the gitops-apps
-# repo. depends_on: install it AFTER the add-ons (load balancer controller),
-# so at destroy time it is removed BEFORE them and its apps' load balancers
-# are cleaned up properly.
+# repo. depends_on: install it AFTER the add-ons (load balancer controller)
+# and the network, so at destroy time it is removed FIRST - while the load
+# balancer controller and the NAT gateway still work - and its apps' load
+# balancers are cleaned up properly.
 # -----------------------------------------------------------------------------
 module "argocd" {
   source = "../../modules/argocd"
@@ -167,5 +170,5 @@ module "argocd" {
   target_revision        = var.gitops_repo_revision
   apps_path              = var.gitops_apps_path
 
-  depends_on = [module.eks_addons]
+  depends_on = [module.eks_addons, module.vpc]
 }

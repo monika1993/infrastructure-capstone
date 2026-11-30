@@ -14,8 +14,10 @@
 #   Root application .... "deploy everything under <apps_path> and keep it
 #                         in sync" (Helm chart argocd-apps)
 #
-# Order when building:   Argo CD -> clean-up step -> root application
-# Order when destroying: root application -> clean-up step -> Argo CD
+# Order when building:   Argo CD -> root application -> clean-up step (no-op)
+# Order when destroying: clean-up step -> root application -> Argo CD
+# The ROOT makes this whole module wait for the network (module.vpc), so the
+# NAT gateway is still there while the clean-up step runs.
 # -----------------------------------------------------------------------------
 
 # The private half of the repo's read-only deploy key (SecureString).
@@ -109,7 +111,7 @@ resource "terraform_data" "cleanup_on_destroy" {
     EOT
   }
 
-  depends_on = [helm_release.argocd]
+  depends_on = [helm_release.root_app]
 }
 
 # -----------------------------------------------------------------------------
@@ -152,5 +154,5 @@ resource "helm_release" "root_app" {
     }
   })]
 
-  depends_on = [helm_release.argocd, terraform_data.cleanup_on_destroy]
+  depends_on = [helm_release.argocd]
 }
