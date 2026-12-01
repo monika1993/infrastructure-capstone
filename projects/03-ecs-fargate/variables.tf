@@ -89,3 +89,24 @@ variable "flow_logs_retention_days" {
   type        = number
   default     = 30
 }
+
+
+# ---- Encryption (passed to the kms module) ----------------------------------
+
+variable "kms_deletion_window_days" {
+  description = "Days AWS waits before really deleting the key after destroy (7-30). Short for dev, long for prod."
+  type        = number
+  default     = 30
+}
+
+# ---- Alerts (passed to the alerts module) -----------------------------------
+
+variable "alert_email_addresses" {
+  description = "Who receives alert emails, e.g. [\"team@retailco.com\"]. Each address must confirm the subscription email from AWS."
+  type        = list(string)
+
+  validation {
+    condition     = length(var.alert_email_addresses) > 0
+    error_message = "Give at least one email address in alert_email_addresses."
+  }
+}

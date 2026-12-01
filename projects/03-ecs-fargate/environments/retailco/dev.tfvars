@@ -22,3 +22,10 @@ subnet_newbits           = 8        # /24 subnets, 251 IPs each
 nat_gateway_mode         = "single" # one NAT gateway - destroy when not practising
 enable_flow_logs         = true
 flow_logs_retention_days = 7
+
+
+# Encryption - short safety window for dev, so a destroyed key is gone sooner
+kms_deletion_window_days = 7
+
+# Alerts - who gets the emails (the same address you used in Project 1)
+alert_email_addresses = ["monika.rajoriya13@gmail.com", "shashanksen28@gmail.com"]
