@@ -23,3 +23,10 @@ subnet_newbits           = 8        # /24 subnets, 251 IPs each
 nat_gateway_mode         = "per_az" # one NAT gateway per AZ - no single point of failure
 enable_flow_logs         = true
 flow_logs_retention_days = 90
+
+
+# Encryption - 30 days to change your mind after a destroy
+kms_deletion_window_days = 30
+
+# Alerts - who gets the emails (in real life: the team's shared address)
+alert_email_addresses = ["monika.rajoriya13@gmail.com", "shashanksen28@gmail.com"]

@@ -36,3 +36,39 @@ module "vpc" {
   enable_flow_logs         = var.enable_flow_logs
   flow_logs_retention_days = var.flow_logs_retention_days
 }
+
+
+# -----------------------------------------------------------------------------
+# Step 2a: the client's own encryption key.
+# Same kms module as Projects 1 and 2. Used from later steps for:
+#   - the alert topic (now), the image store (Step 3)
+#   - the database and its password (Step 5), the app's log group (Step 6)
+# Services that must be able to use the key are fixed for every client, so
+# they are written here and not in tfvars:
+#   cloudwatch.amazonaws.com - alarms send to the encrypted alert topic (Step 9)
+#   events.amazonaws.com     - EventBridge sends security findings to the
+#                              alert topic (Step 10)
+# -----------------------------------------------------------------------------
+module "kms" {
+  source = "../../modules/kms"
+
+  name_prefix             = local.name_prefix
+  description             = "Encryption key for ${local.name_prefix}: alerts, images, database, secrets and logs"
+  deletion_window_in_days = var.kms_deletion_window_days
+
+  service_principals = ["cloudwatch.amazonaws.com", "events.amazonaws.com"]
+}
+
+# -----------------------------------------------------------------------------
+# Step 2b: alerts - one email "mailbox" (SNS topic) that every alarm and
+# security finding sends to. Messages are locked with the key above.
+# The same two services may publish to it (alarms + EventBridge).
+# -----------------------------------------------------------------------------
+module "alerts" {
+  source = "../../modules/alerts"
+
+  name_prefix        = local.name_prefix
+  email_addresses    = var.alert_email_addresses
+  kms_key_arn        = module.kms.key_arn
+  publisher_services = ["cloudwatch.amazonaws.com", "events.amazonaws.com"]
+}
