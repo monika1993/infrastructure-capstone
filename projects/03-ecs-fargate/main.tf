@@ -1,0 +1,38 @@
+# -----------------------------------------------------------------------------
+# main.tf (root) - Project 3: ECS Fargate (production-style)
+#
+# The root does not create resources directly. It calls modules (re-usable
+# building blocks in ../../modules) and passes them values from variables.
+#
+# Build order for this project (we add one block at a time):
+#   1. vpc                        <- added now (same module as Projects 1 and 2)
+#   2. kms + alerts               (encryption key, alert emails)
+#   3. ecr                        (image store for the app)
+#   4. security-groups + alb      (firewalls, load balancer with blue + green)
+#   5. rds                        (database, password in Secrets Manager)
+#   6. ecs-fargate                (NEW: the app running as containers)
+#   7. codedeploy                 (NEW: blue/green releases + the ecs-app repo)
+#   8. waf + cloudfront           (NEW: HTTPS address and a firewall at the edge)
+#   9. monitoring + backup        (alarms, dashboard; NEW: daily backups)
+#  10. security-baseline + cost-alerts   (NEW: CloudTrail, GuardDuty, budgets)
+# -----------------------------------------------------------------------------
+
+# -----------------------------------------------------------------------------
+# Step 1: the network.
+# Same vpc module as Projects 1 and 2, nothing new:
+#   public subnets ..... the load balancer (and the NAT gateway)
+#   private subnets .... the Fargate tasks (the app)
+#   database subnets ... the database (Step 5)
+# No Kubernetes tags this time - ECS does not need them.
+# -----------------------------------------------------------------------------
+module "vpc" {
+  source = "../../modules/vpc"
+
+  name_prefix              = local.name_prefix
+  vpc_cidr                 = var.vpc_cidr
+  az_count                 = var.az_count
+  subnet_newbits           = var.subnet_newbits
+  nat_gateway_mode         = var.nat_gateway_mode
+  enable_flow_logs         = var.enable_flow_logs
+  flow_logs_retention_days = var.flow_logs_retention_days
+}
