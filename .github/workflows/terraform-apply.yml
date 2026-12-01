@@ -30,8 +30,8 @@ on:
       project:
         description: "Which project?"
         type: choice
-        options: [02-eks-gitops, 01-three-tier-webapp] # add new projects here
-        default: 02-eks-gitops
+        options: [03-ecs-fargate, 02-eks-gitops, 01-three-tier-webapp] # add new projects here # add new projects here
+        default: 03-ecs-fargate
       environment:
         description: "Which environment?"
         type: choice
