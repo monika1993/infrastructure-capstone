@@ -29,3 +29,9 @@ kms_deletion_window_days = 7
 
 # Alerts - who gets the emails (the same address you used in Project 1)
 alert_email_addresses = ["monika.rajoriya13@gmail.com", "shashanksen28@gmail.com"]
+
+
+# Container images - destroy may delete stores with images in them (dev only)
+ecr_repository_names = ["web"]
+ecr_force_delete     = true
+ecr_max_image_count  = 10

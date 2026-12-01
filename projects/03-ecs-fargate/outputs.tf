@@ -54,3 +54,9 @@ output "alerts_topic_arn" {
   description = "ARN of the alerts topic (alarms and security findings send here)."
   value       = module.alerts.topic_arn
 }
+
+
+output "ecr_repository_urls" {
+  description = "App name -> image address (the ecs-app pipeline pushes here)."
+  value       = module.ecr.repository_urls
+}
