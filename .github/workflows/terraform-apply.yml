@@ -79,6 +79,10 @@ jobs:
         id: touched
         env:
           BASE_SHA: ${{ github.event.before }} # main as it was before the merge
+          # Projects that are switched off for now, e.g. "01-three-tier-webapp 02-eks-gitops".
+          # They are still planned on pull requests, but never built automatically
+          # after a merge. The Run workflow button still works for them.
+          PARKED_PROJECTS: ${{ vars.PARKED_PROJECTS }}
         run: |
           changed=$(git diff --name-only "${BASE_SHA}" HEAD)
           echo "Files changed by this merge:"
@@ -96,6 +100,11 @@ jobs:
             for m in ${modules}; do
               if grep -qs "modules/${m}\"" "${dir}"*.tf; then hit=yes; fi
             done
+
+            if [ "${hit}" = yes ] && [[ " ${PARKED_PROJECTS} " == *" ${p} "* ]]; then
+             echo "Skipping ${p}: it is parked (PARKED_PROJECTS). Use Run workflow to build it."
+             hit=no
+            fi
 
             if [ "${hit}" = yes ]; then touched+=("${p}"); fi
           done
