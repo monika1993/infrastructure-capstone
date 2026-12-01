@@ -26,3 +26,20 @@ deployment_environments = ["dev", "prod"]
 
 # CHANGE: the same bucket name as in your project's .backend.hcl files
 state_bucket_name = "tfstate-639267898581-eu-west-2"
+
+# -----------------------------------------------------------------------------
+# Extra roles for other repos
+# gitops-ecr-push: lets the gitops-apps repo (main branch only) push images
+# to ECR. Role name: retailco-github-gitops-ecr-push
+# -----------------------------------------------------------------------------
+additional_roles = {
+  gitops-ecr-push = {
+    subjects = [
+      # How GitHub writes this repo in its login ticket (with ID numbers)
+      "repo:retailco-org@359824323/gitops-apps@1476600138:ref:refs/heads/main",
+      # The plain form, kept as a backup
+      "repo:retailco-org/gitops-apps:ref:refs/heads/main",
+    ]
+    policy_arns = ["arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPowerUser"]
+  }
+}
