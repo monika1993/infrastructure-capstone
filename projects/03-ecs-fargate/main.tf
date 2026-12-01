@@ -72,3 +72,20 @@ module "alerts" {
   kms_key_arn        = module.kms.key_arn
   publisher_services = ["cloudwatch.amazonaws.com", "events.amazonaws.com"]
 }
+
+# -----------------------------------------------------------------------------
+# Step 3: private image store for the app (same ecr module as Project 2).
+# Images are encrypted with the client's key from Step 2.
+# Tags can never be overwritten (IMMUTABLE - the module default), so the
+# version CodeDeploy releases (Step 7) is exactly the image that was tested.
+# The ecs-app repo's pipeline pushes here (Step 7).
+# -----------------------------------------------------------------------------
+module "ecr" {
+  source = "../../modules/ecr"
+
+  name_prefix      = local.name_prefix
+  repository_names = var.ecr_repository_names
+  kms_key_arn      = module.kms.key_arn
+  force_delete     = var.ecr_force_delete
+  max_image_count  = var.ecr_max_image_count
+}

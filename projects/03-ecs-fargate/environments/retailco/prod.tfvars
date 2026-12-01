@@ -30,3 +30,9 @@ kms_deletion_window_days = 30
 
 # Alerts - who gets the emails (in real life: the team's shared address)
 alert_email_addresses = ["monika.rajoriya13@gmail.com", "shashanksen28@gmail.com"]
+
+
+# Container images - never delete a store that still has images
+ecr_repository_names = ["web"]
+ecr_force_delete     = false
+ecr_max_image_count  = 50

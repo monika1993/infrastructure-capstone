@@ -110,3 +110,24 @@ variable "alert_email_addresses" {
     error_message = "Give at least one email address in alert_email_addresses."
   }
 }
+
+
+# ---- Container images (passed to the ecr module) ----------------------------
+
+variable "ecr_repository_names" {
+  description = "One image store per app, e.g. [\"web\"]."
+  type        = list(string)
+  default     = ["web"]
+}
+
+variable "ecr_force_delete" {
+  description = "true = destroy also deletes stores that still have images (dev). false = destroy stops if images exist (prod safety)."
+  type        = bool
+  default     = false
+}
+
+variable "ecr_max_image_count" {
+  description = "Keep only the newest N images per app."
+  type        = number
+  default     = 30
+}
