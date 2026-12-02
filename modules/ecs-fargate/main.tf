@@ -212,12 +212,15 @@ resource "aws_ecs_task_definition" "this" {
 # Service - keeps the tasks running and registered in the load balancer.
 # -----------------------------------------------------------------------------
 resource "aws_ecs_service" "this" {
-  name                              = local.service_name
-  cluster                           = aws_ecs_cluster.this.id
-  task_definition                   = aws_ecs_task_definition.this.arn
-  desired_count                     = var.desired_count
-  launch_type                       = "FARGATE"
-  platform_version                  = "LATEST"
+  name            = local.service_name
+  cluster         = aws_ecs_cluster.this.id
+  task_definition = aws_ecs_task_definition.this.arn
+  desired_count   = var.desired_count
+  launch_type     = "FARGATE"
+  # platform_version is left out on purpose: AWS uses the latest one by
+  # default. Writing "LATEST" here made Terraform want to "fix" it after every
+  # CodeDeploy release (AWS then reports e.g. "1.4.0"), which a CodeDeploy
+  # service does not allow.
   health_check_grace_period_seconds = var.health_check_grace_seconds
   enable_execute_command            = var.enable_execute_command
   enable_ecs_managed_tags           = true
