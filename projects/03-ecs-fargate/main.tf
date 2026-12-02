@@ -89,3 +89,63 @@ module "ecr" {
   force_delete     = var.ecr_force_delete
   max_image_count  = var.ecr_max_image_count
 }
+
+# -----------------------------------------------------------------------------
+# Step 4a: S3 bucket for the load balancer's access logs (same s3 module as
+# Project 1). One line per request, kept for logs_bucket_expire_days.
+# kms_key_arn stays empty on purpose: load balancer logs only support S3's
+# own encryption (SSE-S3).
+# -----------------------------------------------------------------------------
+module "logs_bucket" {
+  source = "../../modules/s3"
+
+  name_prefix               = local.name_prefix
+  bucket_purpose            = "logs"
+  force_destroy             = var.logs_bucket_force_destroy
+  expire_objects_after_days = var.logs_bucket_expire_days
+  allow_alb_log_delivery    = true
+}
+
+# -----------------------------------------------------------------------------
+# Step 4b: firewalls (same security-groups module as Project 1):
+#   internet --80--> [ALB] --app_port--> [app = Fargate tasks] --db_port--> [DB]
+#                                              └--443--> AWS services via NAT
+# In Step 8 the ALB rule changes to "CloudFront only".
+# -----------------------------------------------------------------------------
+module "security_groups" {
+  source = "../../modules/security-groups"
+
+  name_prefix             = local.name_prefix
+  vpc_id                  = module.vpc.vpc_id
+  alb_ingress_cidr_blocks = var.alb_allowed_cidr_blocks
+  app_port                = var.app_port
+  db_port                 = var.db_port
+}
+
+# -----------------------------------------------------------------------------
+# Step 4c: the load balancer, ready for blue/green releases:
+#   target_type "ip" ............. Fargate tasks are reached by their own IP
+#   create_green_target_group .... a second, empty "green" group; CodeDeploy
+#                                  (Step 7) starts the new version there,
+#                                  then switches port 80 from blue to green
+# These two are the same for every client of this project, so they are
+# written here and not in tfvars.
+# -----------------------------------------------------------------------------
+module "alb" {
+  source = "../../modules/alb"
+
+  name_prefix                = local.name_prefix
+  vpc_id                     = module.vpc.vpc_id
+  subnet_ids                 = module.vpc.public_subnet_ids
+  security_group_ids         = [module.security_groups.alb_security_group_id]
+  target_port                = var.app_port
+  target_type                = "ip"
+  create_green_target_group  = true
+  health_check_path          = var.health_check_path
+  access_logs_bucket         = module.logs_bucket.bucket_id
+  enable_deletion_protection = var.alb_deletion_protection
+
+  # The bucket's policy must exist BEFORE the load balancer is created,
+  # because AWS tests that it can write logs there.
+  depends_on = [module.logs_bucket]
+}
