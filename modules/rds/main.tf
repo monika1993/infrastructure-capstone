@@ -41,9 +41,12 @@ resource "aws_db_parameter_group" "this" {
   description = "Settings for ${var.name_prefix} PostgreSQL"
 
   # Refuse any connection that is not encrypted (SSL/TLS).
+  # apply_method "pending-reboot": this is how AWS stores this setting, so
+  # writing the same here stops Terraform showing "1 to change" every time.
   parameter {
-    name  = "rds.force_ssl"
-    value = "1"
+    name         = "rds.force_ssl"
+    value        = "1"
+    apply_method = "pending-reboot"
   }
 
   tags = merge(var.tags, { Name = "${var.name_prefix}-${local.family}" })

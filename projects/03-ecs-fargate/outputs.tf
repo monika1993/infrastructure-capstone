@@ -102,3 +102,23 @@ output "db_master_user_secret_arn" {
   description = "Secrets Manager secret with the database password (the value is never shown here)."
   value       = module.rds.master_user_secret_arn
 }
+
+output "ecs_cluster_name" {
+  description = "Name of the ECS cluster."
+  value       = module.ecs.cluster_name
+}
+
+output "ecs_service_name" {
+  description = "Name of the ECS service."
+  value       = module.ecs.service_name
+}
+
+output "ecs_task_definition_family" {
+  description = "Family name of the app's recipe (each release adds a revision)."
+  value       = module.ecs.task_definition_family
+}
+
+output "ecs_log_group_name" {
+  description = "CloudWatch log group with the app's output."
+  value       = module.ecs.log_group_name
+}
