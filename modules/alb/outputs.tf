@@ -52,8 +52,8 @@ output "green_target_group_name" {
 }
 
 output "http_listener_arn" {
-  description = "Port 80 listener."
-  value       = aws_lb_listener.http.arn
+  description = "Port 80 listener (the blue/green one in Project 3). CodeDeploy needs it."
+  value       = var.create_green_target_group ? aws_lb_listener.http_blue_green[0].arn : aws_lb_listener.http[0].arn
 }
 
 output "https_listener_arn" {

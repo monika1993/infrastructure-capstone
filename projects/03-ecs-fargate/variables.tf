@@ -131,3 +131,49 @@ variable "ecr_max_image_count" {
   type        = number
   default     = 30
 }
+
+# ---- Logs bucket (passed to the s3 module) ----------------------------------
+
+variable "logs_bucket_force_destroy" {
+  description = "Let destroy delete the logs bucket even if it has files in it. true for dev, false for prod."
+  type        = bool
+  default     = false
+}
+
+variable "logs_bucket_expire_days" {
+  description = "Delete log files automatically after this many days."
+  type        = number
+  default     = 90
+}
+
+# ---- Firewalls and load balancer --------------------------------------------
+
+variable "alb_allowed_cidr_blocks" {
+  description = "Who may reach the load balancer, as IP ranges. [\"0.0.0.0/0\"] = everyone (until Step 8 puts CloudFront in front)."
+  type        = list(string)
+  default     = ["0.0.0.0/0"]
+}
+
+variable "app_port" {
+  description = "Port the app container listens on. The load balancer sends traffic and health checks here."
+  type        = number
+  default     = 80
+}
+
+variable "db_port" {
+  description = "Port the database listens on. 5432 = PostgreSQL."
+  type        = number
+  default     = 5432
+}
+
+variable "health_check_path" {
+  description = "Page the load balancer checks on every task, e.g. '/' or '/health'."
+  type        = string
+  default     = "/"
+}
+
+variable "alb_deletion_protection" {
+  description = "true = AWS refuses to delete the load balancer. false for dev (so destroy works), true for prod."
+  type        = bool
+  default     = false
+}

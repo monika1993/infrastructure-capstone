@@ -35,3 +35,14 @@ alert_email_addresses = ["monika.rajoriya13@gmail.com", "shashanksen28@gmail.com
 ecr_repository_names = ["web"]
 ecr_force_delete     = true
 ecr_max_image_count  = 10
+
+# Logs bucket - destroy may delete it with files in it; keep logs 30 days
+logs_bucket_force_destroy = true
+logs_bucket_expire_days   = 30
+
+# Firewalls and load balancer
+alb_allowed_cidr_blocks = ["0.0.0.0/0"] # everyone, until CloudFront arrives in Step 8
+app_port                = 80            # nginx in the container
+db_port                 = 5432          # PostgreSQL
+health_check_path       = "/"
+alb_deletion_protection = false # so destroy works

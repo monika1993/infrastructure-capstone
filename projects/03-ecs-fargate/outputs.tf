@@ -60,3 +60,30 @@ output "ecr_repository_urls" {
   description = "App name -> image address (the ecs-app pipeline pushes here)."
   value       = module.ecr.repository_urls
 }
+
+output "logs_bucket_name" {
+  description = "Bucket with the load balancer's access logs."
+  value       = module.logs_bucket.bucket_id
+}
+
+output "alb_dns_name" {
+  description = "The load balancer's address (open http://<this> in a browser)."
+  value       = module.alb.dns_name
+}
+
+output "alb_target_group_names" {
+  description = "Blue = live version, green = where CodeDeploy starts a new version."
+  value = {
+    blue  = module.alb.blue_target_group_name
+    green = module.alb.green_target_group_name
+  }
+}
+
+output "security_group_ids" {
+  description = "Firewall IDs per tier."
+  value = {
+    alb = module.security_groups.alb_security_group_id
+    app = module.security_groups.app_security_group_id
+    db  = module.security_groups.db_security_group_id
+  }
+}

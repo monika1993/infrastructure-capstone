@@ -105,10 +105,12 @@ resource "aws_lb_target_group" "green" {
 # Listeners - "when a user arrives on port X, do Y".
 # -----------------------------------------------------------------------------
 
-# Port 80 (HTTP):
+# Port 80 (HTTP) - normal releases (Project 1). Terraform owns this listener:
 #   no certificate -> send users to the servers (blue target group)
 #   certificate    -> tell the browser "go to HTTPS instead" (redirect)
 resource "aws_lb_listener" "http" {
+  count = var.create_green_target_group ? 0 : 1
+
   load_balancer_arn = aws_lb.this.arn
   port              = 80
   protocol          = "HTTP"
@@ -124,6 +126,37 @@ resource "aws_lb_listener" "http" {
         protocol    = "HTTPS"
         status_code = "HTTP_301"
       }
+    }
+  }
+
+  tags = var.tags
+}
+
+# Port 80 (HTTP) - blue/green releases (Project 3).
+# Terraform creates it pointing at blue. After that, CodeDeploy switches it
+# between blue and green on EVERY release. "ignore_changes" tells Terraform:
+# do not switch it back - otherwise the next apply would send users to the
+# old, empty target group.
+# Blue/green is used without a certificate here (Project 3 gets HTTPS from
+# CloudFront), so a certificate is refused with a clear message.
+resource "aws_lb_listener" "http_blue_green" {
+  count = var.create_green_target_group ? 1 : 0
+
+  load_balancer_arn = aws_lb.this.arn
+  port              = 80
+  protocol          = "HTTP"
+
+  default_action {
+    type             = "forward"
+    target_group_arn = aws_lb_target_group.blue.arn
+  }
+
+  lifecycle {
+    ignore_changes = [default_action]
+
+    precondition {
+      condition     = var.certificate_arn == null
+      error_message = "Blue/green (create_green_target_group = true) is built for HTTP behind CloudFront. Leave certificate_arn empty."
     }
   }
 
@@ -160,6 +193,11 @@ resource "aws_lb_listener" "test" {
   default_action {
     type             = "forward"
     target_group_arn = aws_lb_target_group.green[0].arn
+  }
+
+  # CodeDeploy switches this one too - Terraform must not switch it back.
+  lifecycle {
+    ignore_changes = [default_action]
   }
 
   tags = var.tags
