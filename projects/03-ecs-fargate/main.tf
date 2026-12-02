@@ -230,3 +230,29 @@ module "ecs" {
   # port 80 listener, otherwise ECS refuses to create the service.
   depends_on = [module.alb]
 }
+
+# -----------------------------------------------------------------------------
+# Step 7: blue/green releases with CodeDeploy (NEW codedeploy module).
+#   - CodeDeploy starts a new version in GREEN, checks it, then switches
+#     port 80 from blue to green; failure = automatic rollback
+#   - the ecs-app repo's pipeline gets its own role (OIDC, no keys) that may
+#     only push to our image store, add a recipe revision handing over our
+#     two app roles, and start a release in our deployment group
+# -----------------------------------------------------------------------------
+module "codedeploy" {
+  source = "../../modules/codedeploy"
+
+  name_prefix             = local.name_prefix
+  ecs_cluster_name        = module.ecs.cluster_name
+  ecs_service_name        = module.ecs.service_name
+  listener_arns           = [module.alb.http_listener_arn]
+  blue_target_group_name  = module.alb.blue_target_group_name
+  green_target_group_name = module.alb.green_target_group_name
+
+  deployment_config_name        = var.release_deployment_config
+  blue_termination_wait_minutes = var.release_blue_wait_minutes
+
+  github_deploy_subjects = var.release_github_subjects
+  ecr_repository_arn     = module.ecr.repository_arns["web"]
+  pass_role_arns         = [module.ecs.execution_role_arn, module.ecs.task_role_arn]
+}

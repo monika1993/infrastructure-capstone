@@ -70,3 +70,13 @@ app_cpu_target_percent     = 60
 app_log_retention_days     = 7
 app_container_insights     = false
 app_enable_execute_command = true
+
+# Releases - everyone moves to the new version at once; old version kept 5 minutes
+release_deployment_config = "CodeDeployDefault.ECSAllAtOnce"
+release_blue_wait_minutes = 5
+
+# Who may release to dev: the main branch of the ecs-app repo
+release_github_subjects = [
+  "repo:retailco-org@359824323/ecs-app@1480810395:ref:refs/heads/main", # with ID numbers
+  "repo:retailco-org/ecs-app:ref:refs/heads/main",                      # plain form (backup)
+]

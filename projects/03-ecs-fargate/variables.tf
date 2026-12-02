@@ -307,3 +307,23 @@ variable "app_enable_execute_command" {
   type        = bool
   default     = false
 }
+
+# ---- Releases (passed to the codedeploy module) -----------------------------
+
+variable "release_deployment_config" {
+  description = "How fast users move to a new version: CodeDeployDefault.ECSAllAtOnce (dev) or CodeDeployDefault.ECSCanary10Percent5Minutes (prod)."
+  type        = string
+  default     = "CodeDeployDefault.ECSAllAtOnce"
+}
+
+variable "release_blue_wait_minutes" {
+  description = "Minutes the old version is kept after a release (instant rollback window)."
+  type        = number
+  default     = 5
+}
+
+variable "release_github_subjects" {
+  description = "Which GitHub repo/branch/environment may release, as OIDC 'sub' values. Empty = no pipeline role."
+  type        = list(string)
+  default     = []
+}
