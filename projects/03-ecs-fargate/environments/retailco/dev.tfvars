@@ -58,3 +58,15 @@ db_backup_retention_days = 1
 db_deletion_protection   = false
 db_skip_final_snapshot   = true
 db_apply_immediately     = true
+
+# The app on Fargate - small tasks, one per AZ, shell access for checks
+app_initial_image          = "public.ecr.aws/nginx/nginx:stable"
+app_cpu                    = 256 # 0.25 vCPU
+app_memory                 = 512 # MB
+app_desired_count          = 2
+app_min_count              = 2
+app_max_count              = 3
+app_cpu_target_percent     = 60
+app_log_retention_days     = 7
+app_container_insights     = false
+app_enable_execute_command = true

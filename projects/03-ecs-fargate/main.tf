@@ -177,3 +177,56 @@ module "rds" {
   skip_final_snapshot      = var.db_skip_final_snapshot
   apply_immediately        = var.db_apply_immediately
 }
+
+# -----------------------------------------------------------------------------
+# Step 6: the app, running as containers on Fargate (NEW ecs-fargate module).
+#   - tasks run in the PRIVATE subnets behind the "app" firewall
+#   - the first version joins the BLUE target group of the load balancer
+#   - database address/name/port are passed as plain settings
+#   - database user and password are read from Secrets Manager when a task
+#     starts (":password::" = the "password" field of the secret)
+#   - releases are blue/green with CodeDeploy (Step 7), fixed for this
+#     project, so the module default (CODE_DEPLOY) is kept
+# The first image is public nginx - our own image arrives in Step 7.
+# -----------------------------------------------------------------------------
+module "ecs" {
+  source = "../../modules/ecs-fargate"
+
+  name_prefix     = local.name_prefix
+  container_name  = "web"
+  container_image = var.app_initial_image
+  container_port  = var.app_port
+  cpu             = var.app_cpu
+  memory          = var.app_memory
+
+  environment = {
+    APP_ENV = var.environment
+    DB_HOST = module.rds.address
+    DB_PORT = tostring(var.db_port)
+    DB_NAME = module.rds.db_name
+  }
+
+  secrets = {
+    DB_USERNAME = "${module.rds.master_user_secret_arn}:username::"
+    DB_PASSWORD = "${module.rds.master_user_secret_arn}:password::"
+  }
+  secret_arns = [module.rds.master_user_secret_arn]
+
+  subnet_ids         = module.vpc.private_subnet_ids
+  security_group_ids = [module.security_groups.app_security_group_id]
+  target_group_arn   = module.alb.blue_target_group_arn
+
+  desired_count      = var.app_desired_count
+  min_count          = var.app_min_count
+  max_count          = var.app_max_count
+  cpu_target_percent = var.app_cpu_target_percent
+
+  kms_key_arn            = module.kms.key_arn
+  log_retention_days     = var.app_log_retention_days
+  container_insights     = var.app_container_insights
+  enable_execute_command = var.app_enable_execute_command
+
+  # The target group must already be attached to the load balancer's
+  # port 80 listener, otherwise ECS refuses to create the service.
+  depends_on = [module.alb]
+}

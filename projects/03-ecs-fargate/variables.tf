@@ -245,3 +245,65 @@ variable "db_apply_immediately" {
   type        = bool
   default     = false
 }
+
+# ---- The app on Fargate (passed to the ecs-fargate module) ------------------
+
+variable "app_initial_image" {
+  description = "Image for the FIRST version only. From Step 7, releases bring our own image from ECR."
+  type        = string
+  default     = "public.ecr.aws/nginx/nginx:stable"
+}
+
+variable "app_cpu" {
+  description = "CPU per task: 256 = 0.25 vCPU, 512 = 0.5 vCPU, 1024 = 1 vCPU."
+  type        = number
+  default     = 256
+}
+
+variable "app_memory" {
+  description = "Memory per task in MB (must fit the CPU, e.g. 256 CPU -> 512-2048 MB)."
+  type        = number
+  default     = 512
+}
+
+variable "app_desired_count" {
+  description = "Tasks to start with (must be between min and max)."
+  type        = number
+  default     = 2
+}
+
+variable "app_min_count" {
+  description = "Autoscaling never goes below this. 2+ = one task per AZ."
+  type        = number
+  default     = 2
+}
+
+variable "app_max_count" {
+  description = "Autoscaling never goes above this."
+  type        = number
+  default     = 4
+}
+
+variable "app_cpu_target_percent" {
+  description = "Autoscaling keeps the average CPU of the tasks near this number."
+  type        = number
+  default     = 60
+}
+
+variable "app_log_retention_days" {
+  description = "Days to keep the app's logs."
+  type        = number
+  default     = 30
+}
+
+variable "app_container_insights" {
+  description = "true = extra per-task CPU/memory metrics (costs a little). On for prod."
+  type        = bool
+  default     = false
+}
+
+variable "app_enable_execute_command" {
+  description = "true = allow a shell inside a running container for checks (dev). false for prod."
+  type        = bool
+  default     = false
+}
