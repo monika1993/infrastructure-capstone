@@ -72,3 +72,14 @@ app_cpu_target_percent     = 60
 app_log_retention_days     = 90
 app_container_insights     = true
 app_enable_execute_command = false
+
+# Releases - 10% of users first for 5 minutes, then everyone; old version kept 1 hour
+release_deployment_config = "CodeDeployDefault.ECSCanary10Percent5Minutes"
+release_blue_wait_minutes = 60
+
+# Who may release to prod: only pipeline jobs running in the ecs-app repo's
+# protected "prod" environment (needs approval) - never a plain branch push
+release_github_subjects = [
+  "repo:retailco-org@359824323/ecs-app@1480810395:environment:prod", # with ID numbers
+  "repo:retailco-org/ecs-app:environment:prod",                      # plain form (backup)
+]

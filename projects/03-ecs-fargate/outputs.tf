@@ -122,3 +122,18 @@ output "ecs_log_group_name" {
   description = "CloudWatch log group with the app's output."
   value       = module.ecs.log_group_name
 }
+
+output "codedeploy_app_name" {
+  description = "CodeDeploy application (the ecs-app pipeline needs it)."
+  value       = module.codedeploy.app_name
+}
+
+output "codedeploy_deployment_group_name" {
+  description = "CodeDeploy deployment group (the ecs-app pipeline needs it)."
+  value       = module.codedeploy.deployment_group_name
+}
+
+output "github_release_role_arn" {
+  description = "Role the ecs-app pipeline logs in with (save it as a variable in that repo)."
+  value       = module.codedeploy.github_deploy_role_arn
+}
