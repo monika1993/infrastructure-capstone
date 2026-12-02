@@ -48,3 +48,15 @@ app_port                = 80            # nginx in the container
 db_port                 = 5432          # PostgreSQL
 health_check_path       = "/"
 alb_deletion_protection = true # AWS refuses to delete the prod load balancer
+
+# Database - bigger, standby in a second AZ, protected, last backup on destroy
+db_engine_version           = "17"
+db_instance_class           = "db.t4g.small"
+db_allocated_storage_gb     = 20
+db_max_allocated_storage_gb = 100
+db_name                     = "retail"
+db_multi_az                 = true
+db_backup_retention_days    = 7
+db_deletion_protection      = true
+db_skip_final_snapshot      = false
+db_apply_immediately        = false

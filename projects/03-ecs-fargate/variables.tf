@@ -177,3 +177,71 @@ variable "alb_deletion_protection" {
   type        = bool
   default     = false
 }
+
+# ---- Database (passed to the rds module) ------------------------------------
+
+variable "db_engine_version" {
+  description = "PostgreSQL major version, e.g. \"17\"."
+  type        = string
+  default     = "17"
+}
+
+variable "db_instance_class" {
+  description = "Database server size, e.g. db.t4g.micro (dev) or db.t4g.small (prod)."
+  type        = string
+  default     = "db.t4g.micro"
+}
+
+variable "db_allocated_storage_gb" {
+  description = "Starting database disk size in GB (minimum 20)."
+  type        = number
+  default     = 20
+}
+
+variable "db_max_allocated_storage_gb" {
+  description = "Disk may grow automatically up to this size in GB. 0 = no automatic growth."
+  type        = number
+  default     = 0
+}
+
+variable "db_name" {
+  description = "Name of the database inside PostgreSQL."
+  type        = string
+  default     = "retail"
+}
+
+variable "db_username" {
+  description = "Database admin user name. The password is created by AWS and kept in Secrets Manager."
+  type        = string
+  default     = "app_admin"
+}
+
+variable "db_multi_az" {
+  description = "true = standby copy in another AZ that takes over automatically (prod)."
+  type        = bool
+  default     = false
+}
+
+variable "db_backup_retention_days" {
+  description = "Days of automatic backups to keep (1-35)."
+  type        = number
+  default     = 7
+}
+
+variable "db_deletion_protection" {
+  description = "true = AWS refuses to delete the database (prod)."
+  type        = bool
+  default     = false
+}
+
+variable "db_skip_final_snapshot" {
+  description = "true = no last backup on destroy (dev). false = take one (prod)."
+  type        = bool
+  default     = false
+}
+
+variable "db_apply_immediately" {
+  description = "true = apply database setting changes now (dev). false = wait for the maintenance window (prod)."
+  type        = bool
+  default     = false
+}

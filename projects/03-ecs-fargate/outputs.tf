@@ -87,3 +87,18 @@ output "security_group_ids" {
     db  = module.security_groups.db_security_group_id
   }
 }
+
+output "db_address" {
+  description = "Database hostname (private - only reachable inside the VPC)."
+  value       = module.rds.address
+}
+
+output "db_name" {
+  description = "Name of the database inside PostgreSQL."
+  value       = module.rds.db_name
+}
+
+output "db_master_user_secret_arn" {
+  description = "Secrets Manager secret with the database password (the value is never shown here)."
+  value       = module.rds.master_user_secret_arn
+}
