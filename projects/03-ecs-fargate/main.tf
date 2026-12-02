@@ -149,3 +149,31 @@ module "alb" {
   # because AWS tests that it can write logs there.
   depends_on = [module.logs_bucket]
 }
+
+# -----------------------------------------------------------------------------
+# Step 5: the database - PostgreSQL in the DATABASE subnets, behind the DB
+# firewall (same rds module as Project 1).
+# Disk and password are locked with the key from Step 2. The password is
+# created by AWS and kept in Secrets Manager - it is never in this code.
+# The app (Step 6) reads it from Secrets Manager when it starts.
+# -----------------------------------------------------------------------------
+module "rds" {
+  source = "../../modules/rds"
+
+  name_prefix              = local.name_prefix
+  subnet_ids               = module.vpc.database_subnet_ids
+  security_group_ids       = [module.security_groups.db_security_group_id]
+  engine_version           = var.db_engine_version
+  instance_class           = var.db_instance_class
+  allocated_storage_gb     = var.db_allocated_storage_gb
+  max_allocated_storage_gb = var.db_max_allocated_storage_gb
+  db_name                  = var.db_name
+  master_username          = var.db_username
+  port                     = var.db_port
+  kms_key_arn              = module.kms.key_arn
+  multi_az                 = var.db_multi_az
+  backup_retention_days    = var.db_backup_retention_days
+  deletion_protection      = var.db_deletion_protection
+  skip_final_snapshot      = var.db_skip_final_snapshot
+  apply_immediately        = var.db_apply_immediately
+}
