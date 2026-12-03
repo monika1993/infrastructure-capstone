@@ -137,3 +137,18 @@ output "github_release_role_arn" {
   description = "Role the ecs-app pipeline logs in with (save it as a variable in that repo)."
   value       = module.codedeploy.github_deploy_role_arn
 }
+
+output "cloudfront_domain_name" {
+  description = "The site's public HTTPS address (open https://<this>)."
+  value       = module.cloudfront.domain_name
+}
+
+output "cloudfront_distribution_id" {
+  description = "ID of the CloudFront distribution."
+  value       = module.cloudfront.distribution_id
+}
+
+output "waf_edge_name" {
+  description = "Name of the edge firewall (WAF in us-east-1)."
+  value       = module.waf_edge.web_acl_name
+}

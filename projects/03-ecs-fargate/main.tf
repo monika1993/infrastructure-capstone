@@ -256,3 +256,36 @@ module "codedeploy" {
   ecr_repository_arn     = module.ecr.repository_arns["web"]
   pass_role_arns         = [module.ecs.execution_role_arn, module.ecs.task_role_arn]
 }
+
+# -----------------------------------------------------------------------------
+# Step 8a: the edge firewall (NEW waf module) - in front of CloudFront.
+# AWS only accepts a CloudFront firewall in us-east-1, so this module uses
+# the second provider block ("aws.us_east_1" in providers.tf).
+#   - managed rule sets: known attacks (bad inputs, XSS, bad IP addresses...)
+#   - rate limit: one IP address sending too many requests gets blocked
+# -----------------------------------------------------------------------------
+module "waf_edge" {
+  source = "../../modules/waf"
+  providers = {
+    aws = aws.us_east_1
+  }
+
+  name_prefix         = "${local.name_prefix}-edge"
+  scope               = "CLOUDFRONT"
+  managed_rule_groups = var.waf_managed_rule_groups
+  rate_limit_per_5min = var.waf_rate_limit_per_5min
+}
+
+# -----------------------------------------------------------------------------
+# Step 8b: CloudFront (NEW cloudfront module) - the public HTTPS address.
+#   user --HTTPS--> CloudFront (+ edge firewall) --HTTP + secret header--> ALB
+# Free *.cloudfront.net certificate, http -> https, security headers, no cache.
+# -----------------------------------------------------------------------------
+module "cloudfront" {
+  source = "../../modules/cloudfront"
+
+  name_prefix        = local.name_prefix
+  origin_domain_name = module.alb.dns_name
+  web_acl_arn        = module.waf_edge.web_acl_arn
+  price_class        = var.cloudfront_price_class
+}
