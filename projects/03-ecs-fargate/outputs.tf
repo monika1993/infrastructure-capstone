@@ -157,3 +157,13 @@ output "waf_alb_name" {
   description = "Name of the load balancer's door-check firewall (null when switched off)."
   value       = var.alb_require_origin_header ? module.waf_alb[0].web_acl_name : null
 }
+
+output "alarm_names" {
+  description = "All CloudWatch alarms for this environment."
+  value       = module.monitoring.alarm_names
+}
+
+output "dashboard_name" {
+  description = "CloudWatch dashboard with the main graphs."
+  value       = module.monitoring.dashboard_name
+}

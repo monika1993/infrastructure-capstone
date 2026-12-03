@@ -365,3 +365,41 @@ variable "alb_require_origin_header" {
   type        = bool
   default     = false
 }
+
+# ---- Alarms and dashboard (passed to the monitoring module) -----------------
+
+variable "alarm_send_ok_emails" {
+  description = "true = also email when an alarm goes back to OK."
+  type        = bool
+  default     = true
+}
+
+variable "alarm_5xx_threshold" {
+  description = "Alarm (and stop a release) when there are more than this many website errors (HTTP 5xx) in 5 minutes."
+  type        = number
+  default     = 10
+}
+
+variable "alarm_db_free_storage_gb" {
+  description = "Alarm when the database has less than this many GB of free disk."
+  type        = number
+  default     = 2
+}
+
+variable "alarm_db_cpu_percent" {
+  description = "Alarm when database CPU stays above this percentage for 15 minutes."
+  type        = number
+  default     = 80
+}
+
+variable "alarm_app_cpu_percent" {
+  description = "Alarm when the app containers' CPU stays above this percentage for 10 minutes."
+  type        = number
+  default     = 80
+}
+
+variable "alarm_app_memory_percent" {
+  description = "Alarm when the app containers' memory stays above this percentage for 10 minutes."
+  type        = number
+  default     = 80
+}
