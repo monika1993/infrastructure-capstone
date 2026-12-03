@@ -152,3 +152,8 @@ output "waf_edge_name" {
   description = "Name of the edge firewall (WAF in us-east-1)."
   value       = module.waf_edge.web_acl_name
 }
+
+output "waf_alb_name" {
+  description = "Name of the load balancer's door-check firewall (null when switched off)."
+  value       = var.alb_require_origin_header ? module.waf_alb[0].web_acl_name : null
+}
