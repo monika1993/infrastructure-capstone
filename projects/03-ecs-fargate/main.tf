@@ -371,3 +371,49 @@ module "backup" {
   retention_days = var.backup_retention_days
   force_destroy  = var.backup_force_destroy
 }
+
+# -----------------------------------------------------------------------------
+# Step 10a: account security guards (NEW security-baseline module).
+#   CloudTrail .. who did what, when - every region, files in their own bucket
+#   GuardDuty ... threat detection; findings are emailed via the alerts topic
+# ACCOUNT-WIDE: only ONE environment per AWS account may switch these on
+# (enable_security_baseline). Here dev and prod share one account, so dev
+# owns them; in real life prod has its own account and its own guards.
+# -----------------------------------------------------------------------------
+module "trail_bucket" {
+  count  = var.enable_security_baseline ? 1 : 0
+  source = "../../modules/s3"
+
+  name_prefix               = local.name_prefix
+  bucket_purpose            = "cloudtrail"
+  force_destroy             = var.trail_bucket_force_destroy
+  expire_objects_after_days = var.trail_log_retention_days
+  allow_cloudtrail_delivery = true
+}
+
+module "security_baseline" {
+  count  = var.enable_security_baseline ? 1 : 0
+  source = "../../modules/security-baseline"
+
+  name_prefix            = local.name_prefix
+  cloudtrail_bucket_name = module.trail_bucket[0].bucket_id
+  findings_topic_arn     = module.alerts.topic_arn
+  findings_min_severity  = var.guardduty_min_severity
+
+  # The bucket's policy must exist before CloudTrail checks it.
+  depends_on = [module.trail_bucket]
+}
+
+# -----------------------------------------------------------------------------
+# Step 10b: cost guard (NEW cost-alerts module) - a monthly budget that emails
+# at 50%, 80% and 100% of the limit, and early when the forecast goes over.
+# Also account-wide, so also switched on in one environment only.
+# -----------------------------------------------------------------------------
+module "cost_alerts" {
+  count  = var.enable_cost_alerts ? 1 : 0
+  source = "../../modules/cost-alerts"
+
+  name_prefix       = local.name_prefix
+  monthly_limit_usd = var.monthly_budget_usd
+  email_addresses   = var.alert_email_addresses
+}

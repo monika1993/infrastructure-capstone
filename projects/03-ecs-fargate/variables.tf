@@ -423,3 +423,43 @@ variable "backup_force_destroy" {
   type        = bool
   default     = false
 }
+
+# ---- Account security guards (security-baseline + its bucket) ---------------
+
+variable "enable_security_baseline" {
+  description = "true = this environment owns the account-wide CloudTrail + GuardDuty. Only ONE environment per AWS account."
+  type        = bool
+  default     = false
+}
+
+variable "trail_bucket_force_destroy" {
+  description = "true = destroy deletes the CloudTrail bucket with its files (dev). false = keep the audit trail (prod)."
+  type        = bool
+  default     = false
+}
+
+variable "trail_log_retention_days" {
+  description = "Delete CloudTrail log files after this many days."
+  type        = number
+  default     = 365
+}
+
+variable "guardduty_min_severity" {
+  description = "Email GuardDuty findings at or above this severity (4 = medium and up)."
+  type        = number
+  default     = 4
+}
+
+# ---- Cost guard (cost-alerts) -------------------------------------------------
+
+variable "enable_cost_alerts" {
+  description = "true = this environment owns the account's monthly budget emails. Only ONE environment per AWS account."
+  type        = bool
+  default     = false
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly spending limit for the whole AWS account, in US dollars."
+  type        = number
+  default     = 50
+}

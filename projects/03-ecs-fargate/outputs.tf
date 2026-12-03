@@ -177,3 +177,18 @@ output "backup_role_arn" {
   description = "Role AWS Backup uses (needed for a manual 'backup now' job)."
   value       = module.backup.role_arn
 }
+
+output "cloudtrail_name" {
+  description = "CloudTrail trail (null when this environment does not own the security guards)."
+  value       = var.enable_security_baseline ? module.security_baseline[0].cloudtrail_name : null
+}
+
+output "guardduty_detector_id" {
+  description = "GuardDuty detector ID (null when switched off here)."
+  value       = var.enable_security_baseline ? module.security_baseline[0].guardduty_detector_id : null
+}
+
+output "budget_name" {
+  description = "Monthly budget (null when switched off here)."
+  value       = var.enable_cost_alerts ? module.cost_alerts[0].budget_name : null
+}

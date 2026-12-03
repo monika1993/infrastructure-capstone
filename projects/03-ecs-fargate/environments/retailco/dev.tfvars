@@ -107,3 +107,12 @@ alarm_app_memory_percent = 80
 backup_schedule       = "cron(0 3 * * ? *)"
 backup_retention_days = 7
 backup_force_destroy  = true
+
+# Account guards - dev owns them (dev and prod share one AWS account here)
+enable_security_baseline   = true
+trail_bucket_force_destroy = true # dev only: destroy may delete the audit files
+trail_log_retention_days   = 30
+guardduty_min_severity     = 4
+
+enable_cost_alerts = true
+monthly_budget_usd = 30

@@ -113,3 +113,14 @@ alarm_app_memory_percent = 75
 backup_schedule       = "cron(0 3 * * ? *)"
 backup_retention_days = 35
 backup_force_destroy  = false
+
+# Account guards - OFF here: dev already owns them in this shared account.
+# In real life prod is its own AWS account: then switch both on, keep the
+# trail 365+ days and never let destroy delete it.
+enable_security_baseline   = false
+trail_bucket_force_destroy = false
+trail_log_retention_days   = 365
+guardduty_min_severity     = 4
+
+enable_cost_alerts = false
+monthly_budget_usd = 500
