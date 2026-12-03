@@ -261,6 +261,10 @@ module "codedeploy" {
   deployment_config_name        = var.release_deployment_config
   blue_termination_wait_minutes = var.release_blue_wait_minutes
 
+  # Step 9: if the website starts returning errors during a release,
+  # CodeDeploy stops it and puts the old version back.
+  rollback_alarm_names = module.monitoring.release_rollback_alarm_names
+
   github_deploy_subjects = var.release_github_subjects
   ecr_repository_arn     = module.ecr.repository_arns["web"]
   pass_role_arns         = [module.ecs.execution_role_arn, module.ecs.task_role_arn]
@@ -316,4 +320,38 @@ module "waf_alb" {
   required_header_name    = module.cloudfront.origin_verify_header_name
   required_header_value   = module.cloudfront.origin_verify_header_value
   associate_resource_arns = [module.alb.alb_arn]
+}
+
+# -----------------------------------------------------------------------------
+# Step 9: alarms + dashboard (same monitoring module as Project 1, with new
+# ECS alarms). Every alarm emails the alerts topic from Step 2.
+#   load balancer . website errors (5xx) - these two also stop a bad release
+#   database ...... low disk, high CPU
+#   app (ECS) ..... high CPU, high memory
+# Target-group alarms are OFF: with blue/green, the idle colour has no tasks
+# on purpose, so "no healthy servers" would always be true for it.
+# -----------------------------------------------------------------------------
+module "monitoring" {
+  source = "../../modules/monitoring"
+
+  name_prefix           = local.name_prefix
+  alarm_topic_arn       = module.alerts.topic_arn
+  send_ok_notifications = var.alarm_send_ok_emails
+
+  enable_load_balancer_alarms = true
+  enable_target_group_alarms  = false
+  alb_arn_suffix              = module.alb.alb_arn_suffix
+
+  enable_database_alarms = true
+  db_instance_identifier = module.rds.db_instance_identifier
+
+  enable_ecs_alarms = true
+  ecs_cluster_name  = module.ecs.cluster_name
+  ecs_service_name  = module.ecs.service_name
+
+  alb_5xx_threshold             = var.alarm_5xx_threshold
+  rds_free_storage_threshold_gb = var.alarm_db_free_storage_gb
+  rds_cpu_threshold_percent     = var.alarm_db_cpu_percent
+  ecs_cpu_threshold_percent     = var.alarm_app_cpu_percent
+  ecs_memory_threshold_percent  = var.alarm_app_memory_percent
 }

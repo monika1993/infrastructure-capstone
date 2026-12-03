@@ -21,8 +21,9 @@ locals {
 
   # Plain on/off switches - always known during plan.
   watch_alb = var.enable_load_balancer_alarms
-  watch_tg  = var.enable_load_balancer_alarms
+  watch_tg  = var.enable_load_balancer_alarms && var.enable_target_group_alarms
   watch_db  = var.enable_database_alarms
+  watch_ecs = var.enable_ecs_alarms
 }
 
 # =============================================================================
@@ -174,7 +175,60 @@ resource "aws_cloudwatch_metric_alarm" "rds_cpu" {
 }
 
 # =============================================================================
-# 4. DASHBOARD - one page of graphs
+# 4. ECS (Project 3) - the app's containers are working too hard
+# AWS/ECS reports these for every service, no extra cost or setting needed.
+# =============================================================================
+
+resource "aws_cloudwatch_metric_alarm" "ecs_cpu" {
+  count = local.watch_ecs ? 1 : 0
+
+  alarm_name        = "${var.name_prefix}-app-high-cpu"
+  alarm_description = "The app's containers have used more than ${var.ecs_cpu_threshold_percent}% CPU for 10 minutes. Autoscaling should add tasks - check it reached max_count. If so, raise max_count or the task CPU."
+
+  namespace = "AWS/ECS"
+  dimensions = {
+    ClusterName = var.ecs_cluster_name
+    ServiceName = var.ecs_service_name
+  }
+  metric_name         = "CPUUtilization"
+  statistic           = "Average"
+  period              = 300
+  evaluation_periods  = 2
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = var.ecs_cpu_threshold_percent
+  treat_missing_data  = "missing"
+
+  alarm_actions = local.alarm_actions
+  ok_actions    = local.ok_actions
+  tags          = var.tags
+}
+
+resource "aws_cloudwatch_metric_alarm" "ecs_memory" {
+  count = local.watch_ecs ? 1 : 0
+
+  alarm_name        = "${var.name_prefix}-app-high-memory"
+  alarm_description = "The app's containers have used more than ${var.ecs_memory_threshold_percent}% of their memory for 10 minutes. If memory runs out, tasks are killed and restarted. Raise the task memory or look for a memory leak."
+
+  namespace = "AWS/ECS"
+  dimensions = {
+    ClusterName = var.ecs_cluster_name
+    ServiceName = var.ecs_service_name
+  }
+  metric_name         = "MemoryUtilization"
+  statistic           = "Average"
+  period              = 300
+  evaluation_periods  = 2
+  comparison_operator = "GreaterThanThreshold"
+  threshold           = var.ecs_memory_threshold_percent
+  treat_missing_data  = "missing"
+
+  alarm_actions = local.alarm_actions
+  ok_actions    = local.ok_actions
+  tags          = var.tags
+}
+
+# =============================================================================
+# 5. DASHBOARD - one page of graphs
 # =============================================================================
 locals {
   region = data.aws_region.current.region
@@ -235,6 +289,21 @@ locals {
           metrics = [
             ["AWS/RDS", "FreeStorageSpace", "DBInstanceIdentifier", var.db_instance_identifier],
             ["AWS/RDS", "CPUUtilization", "DBInstanceIdentifier", var.db_instance_identifier, { yAxis = "right" }],
+          ]
+        }
+      }
+    ] : [],
+    local.watch_ecs ? [
+      {
+        type = "metric", width = 12, height = 6
+        properties = {
+          title  = "App containers (ECS) - CPU % and memory %"
+          region = local.region
+          stat   = "Average"
+          period = 300
+          metrics = [
+            ["AWS/ECS", "CPUUtilization", "ClusterName", var.ecs_cluster_name, "ServiceName", var.ecs_service_name],
+            ["AWS/ECS", "MemoryUtilization", "ClusterName", var.ecs_cluster_name, "ServiceName", var.ecs_service_name],
           ]
         }
       }

@@ -98,3 +98,12 @@ cloudfront_price_class  = "PriceClass_200"
 # Lock the load balancer - only CloudFront's addresses, and only OUR distribution
 alb_allow_cloudfront_only = true
 alb_require_origin_header = true
+
+
+# Alarms - warn earlier, there is more headroom in prod
+alarm_send_ok_emails     = true
+alarm_5xx_threshold      = 10
+alarm_db_free_storage_gb = 10
+alarm_db_cpu_percent     = 70
+alarm_app_cpu_percent    = 70
+alarm_app_memory_percent = 75

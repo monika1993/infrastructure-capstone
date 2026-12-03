@@ -94,3 +94,11 @@ cloudfront_price_class  = "PriceClass_100"
 # Lock the load balancer - only CloudFront's addresses, and only OUR distribution
 alb_allow_cloudfront_only = true
 alb_require_origin_header = true
+
+# Alarms - low error limit, so a bad release is caught quickly
+alarm_send_ok_emails     = true
+alarm_5xx_threshold      = 5
+alarm_db_free_storage_gb = 2
+alarm_db_cpu_percent     = 80
+alarm_app_cpu_percent    = 80
+alarm_app_memory_percent = 80

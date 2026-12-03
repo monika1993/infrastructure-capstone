@@ -30,6 +30,17 @@ variable "enable_load_balancer_alarms" {
   type        = bool
   default     = false
 }
+variable "enable_target_group_alarms" {
+  description = "true = also watch ONE target group's healthy/unhealthy servers. Switch off for blue/green (Project 3): the idle colour has 0 servers on purpose."
+  type        = bool
+  default     = true
+}
+
+variable "enable_ecs_alarms" {
+  description = "true = create the app container CPU and memory alarms (needs ecs_cluster_name and ecs_service_name)."
+  type        = bool
+  default     = false
+}
 
 variable "enable_database_alarms" {
   description = "true = create the database disk and CPU alarms (needs db_instance_identifier)."
@@ -61,6 +72,18 @@ variable "db_instance_identifier" {
   default     = null
 }
 
+variable "ecs_cluster_name" {
+  description = "ECS cluster to watch (ecs-fargate module output cluster_name)."
+  type        = string
+  default     = null
+}
+
+variable "ecs_service_name" {
+  description = "ECS service to watch (ecs-fargate module output service_name)."
+  type        = string
+  default     = null
+}
+
 # ---- Thresholds (when should an alarm fire?) --------------------------------
 
 variable "alb_5xx_threshold" {
@@ -83,6 +106,17 @@ variable "rds_free_storage_threshold_gb" {
 
 variable "rds_cpu_threshold_percent" {
   description = "Alarm when database CPU stays above this percentage."
+  type        = number
+  default     = 80
+}
+variable "ecs_cpu_threshold_percent" {
+  description = "Alarm when the app containers' average CPU stays above this percentage for 10 minutes."
+  type        = number
+  default     = 80
+}
+
+variable "ecs_memory_threshold_percent" {
+  description = "Alarm when the app containers' average memory stays above this percentage for 10 minutes."
   type        = number
   default     = 80
 }
