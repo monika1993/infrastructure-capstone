@@ -351,3 +351,17 @@ variable "cloudfront_price_class" {
   type        = string
   default     = "PriceClass_100"
 }
+
+# ---- Lock the load balancer to CloudFront (Step 8 Part B) -------------------
+
+variable "alb_allow_cloudfront_only" {
+  description = "true = only CloudFront's addresses may reach the load balancer (set alb_allowed_cidr_blocks = [] too)."
+  type        = bool
+  default     = false
+}
+
+variable "alb_require_origin_header" {
+  description = "true = the load balancer's firewall (WAF) only lets in requests with OUR CloudFront's secret header."
+  type        = bool
+  default     = false
+}

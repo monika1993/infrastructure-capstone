@@ -120,6 +120,15 @@ module "security_groups" {
   alb_ingress_cidr_blocks = var.alb_allowed_cidr_blocks
   app_port                = var.app_port
   db_port                 = var.db_port
+
+  # Step 8 Part B: "CloudFront only" - AWS's list of CloudFront's own
+  # addresses (looked up below) may reach the load balancer.
+  alb_ingress_prefix_list_ids = var.alb_allow_cloudfront_only ? [data.aws_ec2_managed_prefix_list.cloudfront.id] : []
+}
+
+# AWS keeps this list of CloudFront's addresses up to date for us.
+data "aws_ec2_managed_prefix_list" "cloudfront" {
+  name = "com.amazonaws.global.cloudfront.origin-facing"
 }
 
 # -----------------------------------------------------------------------------
@@ -288,4 +297,23 @@ module "cloudfront" {
   origin_domain_name = module.alb.dns_name
   web_acl_arn        = module.waf_edge.web_acl_arn
   price_class        = var.cloudfront_price_class
+}
+
+# -----------------------------------------------------------------------------
+# Step 8 Part B: the door check (same waf module, REGIONAL, London).
+# The load balancer's own firewall blocks EVERY request, except those that
+# carry the secret header only OUR CloudFront distribution knows.
+#   firewall rule (security group) . only CloudFront's addresses get in
+#   door check (this WAF) .......... and only OUR distribution, not anyone
+#                                    else's CloudFront
+# -----------------------------------------------------------------------------
+module "waf_alb" {
+  count  = var.alb_require_origin_header ? 1 : 0
+  source = "../../modules/waf"
+
+  name_prefix             = "${local.name_prefix}-alb"
+  scope                   = "REGIONAL"
+  required_header_name    = module.cloudfront.origin_verify_header_name
+  required_header_value   = module.cloudfront.origin_verify_header_value
+  associate_resource_arns = [module.alb.alb_arn]
 }

@@ -41,9 +41,9 @@ logs_bucket_force_destroy = true
 logs_bucket_expire_days   = 30
 
 # Firewalls and load balancer
-alb_allowed_cidr_blocks = ["0.0.0.0/0"] # everyone, until CloudFront arrives in Step 8
-app_port                = 80            # nginx in the container
-db_port                 = 5432          # PostgreSQL
+alb_allowed_cidr_blocks = []   # nobody directly - only CloudFront (Step 8 Part B)
+app_port                = 80   # nginx in the container
+db_port                 = 5432 # PostgreSQL
 health_check_path       = "/"
 alb_deletion_protection = false # so destroy works
 
@@ -89,3 +89,8 @@ waf_managed_rule_groups = [
 ]
 waf_rate_limit_per_5min = 1000
 cloudfront_price_class  = "PriceClass_100"
+
+
+# Lock the load balancer - only CloudFront's addresses, and only OUR distribution
+alb_allow_cloudfront_only = true
+alb_require_origin_header = true
