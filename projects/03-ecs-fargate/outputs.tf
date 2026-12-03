@@ -167,3 +167,13 @@ output "dashboard_name" {
   description = "CloudWatch dashboard with the main graphs."
   value       = module.monitoring.dashboard_name
 }
+
+output "backup_vault_name" {
+  description = "Backup vault (open it in AWS Backup to see the backups)."
+  value       = module.backup.vault_name
+}
+
+output "backup_role_arn" {
+  description = "Role AWS Backup uses (needed for a manual 'backup now' job)."
+  value       = module.backup.role_arn
+}

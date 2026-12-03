@@ -403,3 +403,23 @@ variable "alarm_app_memory_percent" {
   type        = number
   default     = 80
 }
+
+# ---- Backups (passed to the backup module) ----------------------------------
+
+variable "backup_schedule" {
+  description = "When the daily backup runs, AWS cron format in UTC, e.g. \"cron(0 3 * * ? *)\" = every day at 03:00."
+  type        = string
+  default     = "cron(0 3 * * ? *)"
+}
+
+variable "backup_retention_days" {
+  description = "Keep each backup this many days."
+  type        = number
+  default     = 35
+}
+
+variable "backup_force_destroy" {
+  description = "true = destroy deletes the vault even with backups inside (dev). false = protect them (prod)."
+  type        = bool
+  default     = false
+}
