@@ -327,3 +327,27 @@ variable "release_github_subjects" {
   type        = list(string)
   default     = []
 }
+
+# ---- Edge firewall + CloudFront (passed to the waf and cloudfront modules) --
+
+variable "waf_managed_rule_groups" {
+  description = "AWS-managed rule sets on the edge firewall (about $1/month each)."
+  type        = list(string)
+  default = [
+    "AWSManagedRulesAmazonIpReputationList", # addresses known for attacks/bots
+    "AWSManagedRulesCommonRuleSet",          # common web attacks (OWASP top 10 style)
+    "AWSManagedRulesKnownBadInputsRuleSet",  # e.g. Log4j, bad paths
+  ]
+}
+
+variable "waf_rate_limit_per_5min" {
+  description = "Block one IP address after this many requests in 5 minutes. 0 = no limit."
+  type        = number
+  default     = 1000
+}
+
+variable "cloudfront_price_class" {
+  description = "CloudFront locations: PriceClass_100 (Europe + North America), PriceClass_200, PriceClass_All."
+  type        = string
+  default     = "PriceClass_100"
+}

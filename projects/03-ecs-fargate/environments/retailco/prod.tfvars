@@ -83,3 +83,13 @@ release_github_subjects = [
   "repo:retailco-org@359824323/ecs-app@1480810395:environment:prod", # with ID numbers
   "repo:retailco-org/ecs-app:environment:prod",                      # plain form (backup)
 ]
+
+# Edge firewall + CloudFront - plus SQL-injection rules (the app has a database)
+waf_managed_rule_groups = [
+  "AWSManagedRulesAmazonIpReputationList",
+  "AWSManagedRulesCommonRuleSet",
+  "AWSManagedRulesKnownBadInputsRuleSet",
+  "AWSManagedRulesSQLiRuleSet",
+]
+waf_rate_limit_per_5min = 2000
+cloudfront_price_class  = "PriceClass_200"
