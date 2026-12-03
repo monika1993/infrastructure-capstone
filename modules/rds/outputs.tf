@@ -9,6 +9,10 @@ output "db_instance_identifier" {
   description = "Database name in AWS, e.g. retailco-webapp-dev-db (CloudWatch alarms use this)."
   value       = aws_db_instance.this.identifier
 }
+output "db_instance_arn" {
+  description = "ARN of the database (the backup module selects it with this)."
+  value       = aws_db_instance.this.arn
+}
 
 output "address" {
   description = "Database hostname the app connects to (private, inside the VPC only)."

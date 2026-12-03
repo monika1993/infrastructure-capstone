@@ -355,3 +355,19 @@ module "monitoring" {
   ecs_cpu_threshold_percent     = var.alarm_app_cpu_percent
   ecs_memory_threshold_percent  = var.alarm_app_memory_percent
 }
+
+# -----------------------------------------------------------------------------
+# Step 9 Part B: daily backups (NEW backup module).
+# AWS Backup copies the database every day into its own vault, encrypted
+# with the client's key, and deletes each copy after backup_retention_days.
+# -----------------------------------------------------------------------------
+module "backup" {
+  source = "../../modules/backup"
+
+  name_prefix    = local.name_prefix
+  resource_arns  = [module.rds.db_instance_arn]
+  kms_key_arn    = module.kms.key_arn
+  schedule       = var.backup_schedule
+  retention_days = var.backup_retention_days
+  force_destroy  = var.backup_force_destroy
+}

@@ -102,3 +102,8 @@ alarm_db_free_storage_gb = 2
 alarm_db_cpu_percent     = 80
 alarm_app_cpu_percent    = 80
 alarm_app_memory_percent = 80
+
+# Backups - every day 03:00 UTC, keep 7 days, destroy may delete the vault
+backup_schedule       = "cron(0 3 * * ? *)"
+backup_retention_days = 7
+backup_force_destroy  = true

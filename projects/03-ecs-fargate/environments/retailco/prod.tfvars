@@ -107,3 +107,9 @@ alarm_db_free_storage_gb = 10
 alarm_db_cpu_percent     = 70
 alarm_app_cpu_percent    = 70
 alarm_app_memory_percent = 75
+
+
+# Backups - every day 03:00 UTC, keep 35 days, never deleted by destroy
+backup_schedule       = "cron(0 3 * * ? *)"
+backup_retention_days = 35
+backup_force_destroy  = false
