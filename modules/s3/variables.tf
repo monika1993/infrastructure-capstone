@@ -65,6 +65,12 @@ variable "allow_alb_log_delivery" {
   default     = false
 }
 
+variable "allow_cloudtrail_delivery" {
+  description = "Give CloudTrail permission to write its log files into this bucket (Project 3, security baseline)."
+  type        = bool
+  default     = false
+}
+
 variable "extra_policy_json" {
   description = "Optional extra bucket policy (JSON) for special cases. Merged with the module's own rules. Leave null normally."
   type        = string

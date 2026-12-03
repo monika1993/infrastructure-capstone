@@ -193,6 +193,57 @@ data "aws_iam_policy_document" "this" {
       }
     }
   }
+
+  # Rule 3 (optional, Project 3): let CloudTrail check the bucket ...
+  dynamic "statement" {
+    for_each = var.allow_cloudtrail_delivery ? [1] : []
+    content {
+      sid       = "AllowCloudTrailAclCheck"
+      effect    = "Allow"
+      actions   = ["s3:GetBucketAcl"]
+      resources = [aws_s3_bucket.this.arn]
+
+      principals {
+        type        = "Service"
+        identifiers = ["cloudtrail.amazonaws.com"]
+      }
+
+      condition {
+        test     = "StringEquals"
+        variable = "aws:SourceAccount"
+        values   = [data.aws_caller_identity.current.account_id]
+      }
+    }
+  }
+
+  # ... and write its log files, only into this account's folder, only for
+  # trails of THIS account.
+  dynamic "statement" {
+    for_each = var.allow_cloudtrail_delivery ? [1] : []
+    content {
+      sid       = "AllowCloudTrailWrite"
+      effect    = "Allow"
+      actions   = ["s3:PutObject"]
+      resources = ["${aws_s3_bucket.this.arn}/AWSLogs/${data.aws_caller_identity.current.account_id}/*"]
+
+      principals {
+        type        = "Service"
+        identifiers = ["cloudtrail.amazonaws.com"]
+      }
+
+      condition {
+        test     = "StringEquals"
+        variable = "s3:x-amz-acl"
+        values   = ["bucket-owner-full-control"]
+      }
+
+      condition {
+        test     = "StringEquals"
+        variable = "aws:SourceAccount"
+        values   = [data.aws_caller_identity.current.account_id]
+      }
+    }
+  }
 }
 
 resource "aws_s3_bucket_policy" "this" {
