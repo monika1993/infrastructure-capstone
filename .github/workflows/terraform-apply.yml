@@ -146,10 +146,16 @@ jobs:
 
   # ---------------------------------------------------------------------------
   # ... then prod, only after ALL dev jobs worked AND a person approved.
+  # Switched OFF unless the repo variable AUTO_PROD_AFTER_MERGE is "true".
+  # Why: on GitHub Free/Pro/Team, the "Required reviewers" approval does not
+  # work for PRIVATE repos - without it, this job would build prod right
+  # after dev on every merge. With it off, prod is only built on purpose,
+  # with the Run workflow button (job "manual" below).
   # ---------------------------------------------------------------------------
   apply-prod:
     name: Apply prod (${{ matrix.project }}) - needs approval
     needs: [touched, apply-dev]
+    if: vars.AUTO_PROD_AFTER_MERGE == 'true'
     runs-on: ubuntu-latest
     environment: prod # <- the Required reviewers rule makes this job wait
     strategy:
