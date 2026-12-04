@@ -10,12 +10,12 @@ aws_region  = "eu-west-2"
 owner       = "platform-team"
 
 # CHANGE: your repo exactly as in its web address, e.g. "monikarajoriya/Infrastructure-Capstone"
-github_repository = "retailco-org/infrastructure-capstone"
+github_repository = "monika1993/infrastructure-capstone"
 
 # How GitHub writes this repo inside its login ticket. New Enterprise organizations
 # add ID numbers (owner@id/name@id). Copy it from the ticket's "sub" line.
 # Remove this line (or set null) if the ticket uses the plain name.
-github_repository_subject = "retailco-org@359824323/infrastructure-capstone@1460131910"
+github_repository_subject = "monika1993@14159046/infrastructure-capstone@1460131910"
 
 # Only ONE GitHub trust connection is allowed per AWS account.
 # Run the check in the step 10 instructions: if one already exists, set this to false.
@@ -36,9 +36,9 @@ additional_roles = {
   gitops-ecr-push = {
     subjects = [
       # How GitHub writes this repo in its login ticket (with ID numbers)
-      "repo:retailco-org@359824323/gitops-apps@1476600138:ref:refs/heads/main",
+      "repo:monika1993@14159046/gitops-apps@1476600138:ref:refs/heads/main",
       # The plain form, kept as a backup
-      "repo:retailco-org/gitops-apps:ref:refs/heads/main",
+      "repo:monika1993/gitops-apps:ref:refs/heads/main",
     ]
     policy_arns = ["arn:aws:iam::aws:policy/AmazonEC2ContainerRegistryPowerUser"]
   }
