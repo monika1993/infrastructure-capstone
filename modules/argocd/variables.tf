@@ -41,7 +41,7 @@ variable "repo_name" {
 }
 
 variable "repo_url" {
-  description = "SSH address of the GitOps repo, e.g. 'git@github.com:retailco-org/gitops-apps.git'."
+  description = "SSH address of the GitOps repo, e.g. 'git@github.com:monika1993/gitops-apps.git'."
   type        = string
 
   validation {

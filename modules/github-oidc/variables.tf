@@ -29,7 +29,7 @@ variable "github_repository_subject" {
   description = <<-EOT
     Optional. How GitHub writes the repo inside its login ticket, if different
     from github_repository. Some organizations (e.g. new Enterprise ones) add ID
-    numbers: "retailco-org@359824323/infrastructure-capstone@1460131910".
+    numbers: "monika1993@14159046/infrastructure-capstone@1460131910".
     null = use github_repository as it is.
   EOT
   type        = string
