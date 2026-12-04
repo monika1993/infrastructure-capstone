@@ -81,7 +81,7 @@ release_blue_wait_minutes = 60
 # protected "prod" environment (needs approval) - never a plain branch push
 release_github_subjects = [
   "repo:monika1993@14159046/ecs-app@1480810395:environment:prod", # with ID numbers
-  "repo:monika1993/ecs-app:environment:prod",                      # plain form (backup)
+  "repo:monika1993/ecs-app:environment:prod",                     # plain form (backup)
 ]
 
 # Edge firewall + CloudFront - plus SQL-injection rules (the app has a database)
