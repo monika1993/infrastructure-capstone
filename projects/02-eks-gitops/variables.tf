@@ -222,7 +222,7 @@ variable "eks_managed_addons" {
 # ---- GitOps (passed to the argocd module) -----------------------------------
 
 variable "gitops_repo_url" {
-  description = "SSH address of the GitOps repo Argo CD watches, e.g. git@github.com:retailco-org/gitops-apps.git."
+  description = "SSH address of the GitOps repo Argo CD watches, e.g. git@github.com:monika1993/gitops-apps.git."
   type        = string
 }
 

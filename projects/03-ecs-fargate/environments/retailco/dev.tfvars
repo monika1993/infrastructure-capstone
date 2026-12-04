@@ -77,8 +77,8 @@ release_blue_wait_minutes = 5
 
 # Who may release to dev: the main branch of the ecs-app repo
 release_github_subjects = [
-  "repo:retailco-org@359824323/ecs-app@1480810395:ref:refs/heads/main", # with ID numbers
-  "repo:retailco-org/ecs-app:ref:refs/heads/main",                      # plain form (backup)
+  "repo:monika1993@14159046/ecs-app@1480810395:ref:refs/heads/main", # with ID numbers
+  "repo:monika1993/ecs-app:ref:refs/heads/main",                     # plain form (backup)
 ]
 
 # Edge firewall + CloudFront - 3 managed rule sets, rate limit, cheapest locations

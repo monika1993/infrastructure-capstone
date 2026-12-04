@@ -65,7 +65,7 @@ eks_managed_addons = {
 }
 
 # GitOps - Argo CD deploys everything in gitops-apps/environments/prod
-gitops_repo_url               = "git@github.com:retailco-org/gitops-apps.git"
+gitops_repo_url               = "git@github.com:monika1993/gitops-apps.git"
 gitops_repo_revision          = "main"
 gitops_apps_path              = "environments/prod"
 gitops_repo_ssh_key_parameter = "/retailco/eks/gitops-apps-deploy-key"
