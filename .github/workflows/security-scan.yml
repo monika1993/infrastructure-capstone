@@ -1,0 +1,73 @@
+# -----------------------------------------------------------------------------
+# security-scan.yml - runs on every PULL REQUEST to main (and on a button)
+#
+# Checkov reads our Terraform files and lists risky or missing security
+# settings (open ports, missing logs, missing encryption ...).
+# It only READS files: no AWS login, nothing is built, $0.
+#
+# MODE: report only (--soft-fail). The check is always green; the findings
+# are listed in the job log and on the run's Summary page.
+# (Idea 1, Step 3 will make it block NEW problems.)
+#
+# The Checkov version is pinned, so the result never changes by surprise.
+# Use the same version on the laptop: checkov --version
+# -----------------------------------------------------------------------------
+name: Security Scan
+
+on:
+  pull_request:
+    branches: [main]
+  workflow_dispatch: # a "Run workflow" button, to scan main at any time
+
+permissions:
+  contents: read # read the code - nothing else
+
+# A newer push to the same pull request cancels the older, unfinished scan.
+concurrency:
+  group: scan-${{ github.event.pull_request.number || github.ref }}
+  cancel-in-progress: true
+
+env:
+  CHECKOV_VERSION: "3.4.14" # same as the laptop - change both together
+
+jobs:
+  checkov:
+    name: Security scan (Checkov)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v6
+
+      # Installed from PyPI at a pinned version into its own folder (venv),
+      # so no third-party GitHub Action is needed.
+      - name: Install Checkov ${{ env.CHECKOV_VERSION }}
+        run: |
+          python3 -m venv /tmp/checkov
+          /tmp/checkov/bin/pip install --quiet "checkov==${CHECKOV_VERSION}"
+          /tmp/checkov/bin/checkov --version
+
+      - name: Scan the Terraform code (report only)
+        run: |
+          /tmp/checkov/bin/checkov -d . --framework terraform --quiet \
+            --soft-fail -o json > checkov.json
+          echo "Passed: $(jq '.summary.passed' checkov.json)  Failed: $(jq '.summary.failed' checkov.json)"
+          echo
+          echo "Every finding (check - resource - file:lines):"
+          jq -r '.results.failed_checks[]? |
+            "\(.check_id)  \(.resource)  \(.file_path):\(.file_line_range[0])-\(.file_line_range[1])"' checkov.json
+
+      - name: Show the findings on the Summary page
+        if: always()
+        run: |
+          [ -s checkov.json ] || { echo "## Security scan did not finish - see the step log" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
+          {
+            echo "## Security scan (Checkov ${CHECKOV_VERSION}) - report only"
+            echo
+            echo "**Passed:** $(jq '.summary.passed' checkov.json) · **Failed:** $(jq '.summary.failed' checkov.json) · **Skipped:** $(jq '.summary.skipped' checkov.json)"
+            echo
+            echo "| How many | Check | What it wants |"
+            echo "|---|---|---|"
+            jq -r '.results.failed_checks[]? | "\(.check_id)|\(.check_name)"' checkov.json \
+              | sort | uniq -c | sort -rn \
+              | awk '{n=$1; $1=""; sub(/^ /,""); split($0,a,"|"); print "| " n " | " a[1] " | " a[2] " |"}'
+          } >> "$GITHUB_STEP_SUMMARY"
