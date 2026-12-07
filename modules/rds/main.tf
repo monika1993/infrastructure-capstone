@@ -88,6 +88,11 @@ resource "aws_db_instance" "this" {
   vpc_security_group_ids = var.security_group_ids
   publicly_accessible    = false
 
+  # Login: besides the password, also allow short-lived AWS (IAM) login tokens.
+  # Free, and the password login keeps working (the app still uses the
+  # Secrets Manager password). Security scan: Checkov CKV_AWS_161.
+  iam_database_authentication_enabled = true
+
   # Resilience: standby copy in another AZ (prod), daily backups.
   multi_az                = var.multi_az
   backup_retention_period = var.backup_retention_days
