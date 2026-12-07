@@ -34,6 +34,7 @@ locals {
 # starts with NOTHING allowed.
 # -----------------------------------------------------------------------------
 resource "aws_security_group" "alb" {
+  # checkov:skip=CKV2_AWS_5:False alarm: attached in the alb module (Checkov cannot see across modules)
   name        = "${var.name_prefix}-alb-sg"
   description = "Load balancer: accepts users from the internet, talks only to app servers"
   vpc_id      = var.vpc_id
@@ -41,6 +42,7 @@ resource "aws_security_group" "alb" {
 }
 
 resource "aws_security_group" "app" {
+  # checkov:skip=CKV2_AWS_5:False alarm: attached to the EC2 servers / ECS tasks in other modules
   name        = "${var.name_prefix}-app-sg"
   description = "App servers: accept only the load balancer, talk to the database and HTTPS out"
   vpc_id      = var.vpc_id
@@ -48,6 +50,7 @@ resource "aws_security_group" "app" {
 }
 
 resource "aws_security_group" "db" {
+  # checkov:skip=CKV2_AWS_5:False alarm: attached to the database in the rds module
   name        = "${var.name_prefix}-db-sg"
   description = "Database: accepts only the app servers, no outgoing traffic"
   vpc_id      = var.vpc_id
@@ -98,6 +101,7 @@ resource "aws_vpc_security_group_egress_rule" "alb_to_app" {
 
 # IN: only from the load balancer guard. Nobody else can reach the servers.
 resource "aws_vpc_security_group_ingress_rule" "app_from_alb" {
+  # checkov:skip=CKV_AWS_260:False alarm: source is the ALB security group, not 0.0.0.0/0
   security_group_id            = aws_security_group.app.id
   description                  = "Load balancer to app servers"
   ip_protocol                  = "tcp"

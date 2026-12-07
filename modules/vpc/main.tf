@@ -19,6 +19,7 @@
 # Ask AWS which Availability Zones exist in the chosen region.
 # The filter skips "Local Zones" that need opting in.
 data "aws_availability_zones" "available" {
+  # checkov:skip=CKV_AWS_394:We take only the first az_count zones; a new AZ does not change them
   state = "available"
 
   filter {
@@ -238,6 +239,8 @@ resource "aws_vpc_endpoint" "s3" {
 # AWS needs an IAM role that allows the flow log service to write logs.
 # -----------------------------------------------------------------------------
 resource "aws_cloudwatch_log_group" "flow_logs" {
+  # checkov:skip=CKV_AWS_158:CloudWatch Logs are encrypted by default with AWS-managed keys
+  # checkov:skip=CKV_AWS_338:Short retention on purpose (cost); set by flow_logs_retention_days
   count = var.enable_flow_logs ? 1 : 0
 
   name              = "/aws/vpc/${var.name_prefix}/flow-logs"

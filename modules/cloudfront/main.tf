@@ -37,6 +37,13 @@ data "aws_cloudfront_response_headers_policy" "security" {
 }
 
 resource "aws_cloudfront_distribution" "this" {
+  # checkov:skip=CKV2_AWS_42:No own domain yet (Idea 3); the default *.cloudfront.net certificate is used
+  # checkov:skip=CKV_AWS_174:Default *.cloudfront.net certificate cannot set a minimum TLS version (Idea 3)
+  # checkov:skip=CKV2_AWS_47:False alarm: the Log4j rules (KnownBadInputs) come from waf_managed_rule_groups in tfvars
+  # checkov:skip=CKV_AWS_86:Access logs not needed for this learning project; WAF metrics and ALB logs are kept
+  # checkov:skip=CKV_AWS_305:Origin is an app behind the ALB, not an S3 website; the app serves /
+  # checkov:skip=CKV_AWS_310:Only one origin (one region); a failover origin would need a second stack
+  # checkov:skip=CKV_AWS_374:The shop is open to all countries; price_class already limits edge locations
   enabled         = true
   is_ipv6_enabled = true
   comment         = "${var.name_prefix} - app behind the load balancer"
