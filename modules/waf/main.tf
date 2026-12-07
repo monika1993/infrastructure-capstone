@@ -22,6 +22,8 @@ locals {
 }
 
 resource "aws_wafv2_web_acl" "this" {
+  # checkov:skip=CKV2_AWS_31:WAF logging costs money; CloudWatch metrics and sampled requests are on
+  # checkov:skip=CKV_AWS_192:Edge WAF has the Log4j rules; the door-check WAF only allows the CloudFront header
   name        = var.name_prefix
   description = local.door_check ? "Only requests through our CloudFront" : "Edge protection: managed rules + rate limit"
   scope       = var.scope
