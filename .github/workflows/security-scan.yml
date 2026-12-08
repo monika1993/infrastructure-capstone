@@ -9,6 +9,11 @@
 # are listed in the job log and on the run's Summary page.
 # (Idea 1, Step 3 will make it block NEW problems.)
 #
+# UPDATE (Idea 1, Step 5): now BLOCKING. The last step fails this check when
+# there is any finding WITHOUT a written reason. Accepted findings have a
+# "# checkov:skip=<ID>:<reason>" comment inside the resource, so they are
+# counted as Skipped, not Failed.
+#
 # The Checkov version is pinned, so the result never changes by surprise.
 # Use the same version on the laptop: checkov --version
 # -----------------------------------------------------------------------------
@@ -61,7 +66,9 @@ jobs:
         run: |
           [ -s checkov.json ] || { echo "## Security scan did not finish - see the step log" >> "$GITHUB_STEP_SUMMARY"; exit 0; }
           {
-            echo "## Security scan (Checkov ${CHECKOV_VERSION}) - report only"
+            # Before Step 5 (report only):
+            # echo "## Security scan (Checkov ${CHECKOV_VERSION}) - report only"
+            echo "## Security scan (Checkov ${CHECKOV_VERSION}) - blocks new findings"
             echo
             echo "**Passed:** $(jq '.summary.passed' checkov.json) · **Failed:** $(jq '.summary.failed' checkov.json) · **Skipped:** $(jq '.summary.skipped' checkov.json)"
             echo
@@ -71,3 +78,16 @@ jobs:
               | sort | uniq -c | sort -rn \
               | awk '{n=$1; $1=""; sub(/^ /,""); split($0,a,"|"); print "| " n " | " a[1] " | " a[2] " |"}'
           } >> "$GITHUB_STEP_SUMMARY"
+
+      # BLOCKING (Idea 1, Step 5): red check if any finding has no written reason.
+      # The scan step above keeps --soft-fail so the list and the Summary are
+      # always written first; this step then decides pass or fail.
+      - name: Block if there are findings without a reason
+        run: |
+          [ -s checkov.json ] || { echo "::error::The scan did not finish - see the scan step."; exit 1; }
+          failed=$(jq '.summary.failed' checkov.json)
+          if [ "${failed}" -gt 0 ]; then
+            echo "::error::Checkov found ${failed} finding(s) without a reason. Fix them, or (if accepted) add '# checkov:skip=<ID>:<reason>' inside the resource."
+            exit 1
+          fi
+          echo "No new findings: every accepted finding has a written reason."
