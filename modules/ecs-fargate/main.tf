@@ -54,6 +54,7 @@ resource "aws_ecs_cluster" "this" {
 # Log group - everything the app prints ends up here.
 # -----------------------------------------------------------------------------
 resource "aws_cloudwatch_log_group" "app" {
+  # checkov:skip=CKV_AWS_338:Short retention on purpose (cost); set by app_log_retention_days
   name              = "/ecs/${local.service_name}"
   retention_in_days = var.log_retention_days
   kms_key_id        = var.kms_key_arn
