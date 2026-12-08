@@ -85,6 +85,12 @@ jobs:
 
             # 2. Anything deployed? (an error here is NOT "not deployed")
             if ! resources="$(terraform state list 2> state.err)"; then
+            # Never built at all (no state file yet) = not deployed, not an error.
+              if grep -q "No state file was found" state.err; then
+                echo "Not deployed (no state file yet) - skipped."
+                echo "| ${p} | ${e} | ⏭️ not deployed (never built) - skipped |" >> "${results}"
+                echo "::endgroup::"; continue
+              fi
               cat state.err
               echo "| ${p} | ${e} | ❌ error: cannot read the state (see the log) |" >> "${results}"
               errors=$((errors + 1)); echo "::endgroup::"; continue
