@@ -61,6 +61,11 @@ resource "aws_db_parameter_group" "this" {
 # The database
 # -----------------------------------------------------------------------------
 resource "aws_db_instance" "this" {
+  # checkov:skip=CKV_AWS_157:Dev uses one database to save money; prod.tfvars sets db_multi_az = true
+  # checkov:skip=CKV_AWS_293:Dev must be destroyable; prod.tfvars sets db_deletion_protection = true
+  # checkov:skip=CKV_AWS_118:Enhanced monitoring costs money; basic CloudWatch metrics and alarms are on
+  # checkov:skip=CKV_AWS_129:Exporting database logs to CloudWatch costs money; not needed for this project
+  # checkov:skip=CKV_AWS_353:Performance Insights not needed for this small learning database
   identifier     = "${var.name_prefix}-db"
   engine         = "postgres"
   engine_version = var.engine_version

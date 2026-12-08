@@ -25,6 +25,9 @@ locals {
 # The bucket
 # -----------------------------------------------------------------------------
 resource "aws_s3_bucket" "this" {
+  # checkov:skip=CKV_AWS_18:Our buckets hold logs; access logs of a log bucket add cost and no value here
+  # checkov:skip=CKV_AWS_144:Cross-region copies cost money; not needed for logs in this project
+  # checkov:skip=CKV2_AWS_62:No process reacts to new files, so no event notifications are needed
   bucket        = local.bucket_name
   force_destroy = var.force_destroy
 
@@ -87,6 +90,7 @@ resource "aws_s3_bucket_server_side_encryption_configuration" "this" {
 # "dynamic" blocks below are only added when their setting is switched on.
 # -----------------------------------------------------------------------------
 resource "aws_s3_bucket_lifecycle_configuration" "this" {
+  # checkov:skip=CKV_AWS_300:False alarm: rule abort-incomplete-uploads exists; the dynamic rules confuse Checkov
   bucket = aws_s3_bucket.this.id
 
   # Always on: clean up half-finished uploads after 7 days.

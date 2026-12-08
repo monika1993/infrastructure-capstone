@@ -39,6 +39,7 @@ locals {
 # Cluster
 # -----------------------------------------------------------------------------
 resource "aws_ecs_cluster" "this" {
+  # checkov:skip=CKV_AWS_65:Container Insights costs money; our CPU/memory alarms cover what we watch
   name = var.name_prefix
 
   setting {
