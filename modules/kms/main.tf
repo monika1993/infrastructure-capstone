@@ -25,6 +25,9 @@ locals {
 # Key policy - the rules for using the key.
 # -----------------------------------------------------------------------------
 data "aws_iam_policy_document" "key" {
+  # checkov:skip=CKV_AWS_109:False alarm: in a KMS key policy, Resource "*" means only this key
+  # checkov:skip=CKV_AWS_111:False alarm: in a KMS key policy, Resource "*" means only this key
+  # checkov:skip=CKV_AWS_356:False alarm: in a KMS key policy, Resource "*" means only this key
   # Rule 1 (always): the AWS account itself is in charge of the key.
   # This lets normal IAM permissions decide which people/roles may use it.
   # WITHOUT this rule nobody could ever manage the key again - so never remove it.

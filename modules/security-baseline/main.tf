@@ -20,6 +20,9 @@
 # CloudTrail
 # -----------------------------------------------------------------------------
 resource "aws_cloudtrail" "this" {
+  # checkov:skip=CKV2_AWS_10:Sending the trail to CloudWatch Logs costs money; it is kept in S3
+  # checkov:skip=CKV_AWS_252:A message per log file would only be noise; GuardDuty alerts go to SNS
+  # checkov:skip=CKV_AWS_35:Trail files are encrypted by the bucket encryption
   name           = "${var.name_prefix}-trail"
   s3_bucket_name = var.cloudtrail_bucket_name
 
@@ -34,6 +37,7 @@ resource "aws_cloudtrail" "this" {
 # GuardDuty
 # -----------------------------------------------------------------------------
 resource "aws_guardduty_detector" "this" {
+  # checkov:skip=CKV2_AWS_3:One account and one region; no AWS Organizations setup
   enable                       = true
   finding_publishing_frequency = var.guardduty_publishing_frequency
   tags                         = var.tags
