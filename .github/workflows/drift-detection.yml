@@ -1,0 +1,160 @@
+# -----------------------------------------------------------------------------
+# drift-detection.yml - "does AWS still match our code?"
+#
+# Runs on a schedule (Mon-Fri) and on a "Run workflow" button.
+# For EVERY project and environment that has a backend file
+# (projects/*/environments/<client>/*.backend.hcl), it:
+#   1. reads the state notebook - EMPTY state = not deployed -> skipped
+#   2. runs a read-only "terraform plan -detailed-exitcode":
+#        exit 0 = no changes  -> no drift
+#        exit 2 = changes     -> DRIFT (someone changed AWS by hand,
+#                                or main was merged but never applied)
+#        exit 1 = error       -> could not check
+# Drift or an error turns the run RED, and GitHub emails you about the failed
+# run. The Summary page shows a table and the plan of every drifted project.
+#
+# Read-only: logs in with the PLAN role (it trusts runs on main), plans with
+# -lock=false, never applies. 00-github-access is checked too (main-account).
+# -----------------------------------------------------------------------------
+name: Drift Detection
+
+on:
+  schedule:
+    - cron: "23 7 * * 1-5" # Mon-Fri 07:23 UTC = 07:23 UK in winter, 08:23 in summer
+  workflow_dispatch: # a "Run workflow" button, to check at any time
+
+permissions:
+  contents: read  # read the code
+  id-token: write # allow GitHub to hand out a login ticket for AWS (OIDC)
+
+# Never two drift checks at the same time; a new one waits for the old one.
+concurrency:
+  group: drift-detection
+  cancel-in-progress: false
+
+env:
+  TF_IN_AUTOMATION: "true" # shorter Terraform messages
+  TF_INPUT: "false"        # never wait for typed answers
+  CLIENT: retailco         # use the files in environments/<CLIENT>/
+
+jobs:
+  drift:
+    name: Drift check (all deployed projects)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Get the code
+        uses: actions/checkout@v6
+
+      - name: Install Terraform
+        uses: hashicorp/setup-terraform@v4
+        with:
+          terraform_wrapper: false # keep Terraform's real exit codes (0 / 1 / 2)
+
+      - name: Log in to AWS (read-only PLAN role)
+        uses: aws-actions/configure-aws-credentials@v6
+        with:
+          role-to-assume: ${{ vars.AWS_PLAN_ROLE_ARN }}
+          aws-region: ${{ vars.AWS_REGION }}
+
+      - name: Check every project and environment
+        run: |
+          # Download each provider once and share it between the projects.
+          export TF_PLUGIN_CACHE_DIR="${HOME}/.terraform.d/plugin-cache"
+          mkdir -p "${TF_PLUGIN_CACHE_DIR}"
+
+          results="${GITHUB_WORKSPACE}/drift-results.md"
+          echo "| Project | Environment | Result |" > "${results}"
+          echo "|---|---|---|" >> "${results}"
+          drift=0
+          errors=0
+
+          for backend in projects/*/environments/${CLIENT}/*.backend.hcl; do
+            dir="${backend%%/environments/*}"   # projects/03-ecs-fargate
+            p="$(basename "${dir}")"            # 03-ecs-fargate
+            e="$(basename "${backend}" .backend.hcl)" # dev / prod / main-account
+            echo "::group::${p} - ${e}"
+            cd "${GITHUB_WORKSPACE}/${dir}"
+
+            # 1. Connect to the state notebook.
+            if ! terraform init -reconfigure -no-color \
+                 -backend-config="environments/${CLIENT}/${e}.backend.hcl" > init.log 2>&1; then
+              cat init.log
+              echo "| ${p} | ${e} | ❌ error: init failed (see the log) |" >> "${results}"
+              errors=$((errors + 1)); echo "::endgroup::"; continue
+            fi
+
+            # 2. Anything deployed? (an error here is NOT "not deployed")
+            if ! resources="$(terraform state list 2> state.err)"; then
+              cat state.err
+              echo "| ${p} | ${e} | ❌ error: cannot read the state (see the log) |" >> "${results}"
+              errors=$((errors + 1)); echo "::endgroup::"; continue
+            fi
+            if [ -z "${resources}" ]; then
+              echo "Not deployed (empty state) - skipped."
+              echo "| ${p} | ${e} | ⏭️ not deployed - skipped |" >> "${results}"
+              echo "::endgroup::"; continue
+            fi
+            echo "Deployed: $(echo "${resources}" | wc -l) resources in the state."
+
+            # 3. Read-only plan. -detailed-exitcode: 0 = same, 2 = drift, 1 = error.
+            rc=0
+            terraform plan -lock=false -detailed-exitcode -no-color \
+              -var-file="environments/${CLIENT}/${e}.tfvars" \
+              -out=drift.tfplan > plan.log 2>&1 || rc=$?
+            cat plan.log
+
+            if [ "${rc}" -eq 0 ]; then
+              echo "| ${p} | ${e} | ✅ no drift |" >> "${results}"
+            elif [ "${rc}" -eq 2 ]; then
+              summary="$(grep -E '^Plan:' plan.log || echo 'changes found')"
+              echo "| ${p} | ${e} | ⚠️ DRIFT - ${summary} |" >> "${results}"
+              terraform show -no-color drift.tfplan > "${GITHUB_WORKSPACE}/drift-plan-${p}-${e}.txt"
+              drift=$((drift + 1))
+            else
+              echo "| ${p} | ${e} | ❌ error: plan failed (see the log) |" >> "${results}"
+              errors=$((errors + 1))
+            fi
+            echo "::endgroup::"
+          done
+
+          echo "DRIFT_COUNT=${drift}" >> "$GITHUB_ENV"
+          echo "ERROR_COUNT=${errors}" >> "$GITHUB_ENV"
+          echo
+          cat "${results}"
+
+      - name: Show the results on the Summary page
+        if: always()
+        run: |
+          {
+            echo "## Drift check - $(date -u '+%Y-%m-%d %H:%M UTC')"
+            echo
+            cat drift-results.md 2>/dev/null || echo "(the check did not finish - see the step log)"
+            for f in drift-plan-*.txt; do
+              [ -e "${f}" ] || continue
+              name="${f#drift-plan-}"; name="${name%.txt}"
+              echo
+              echo "### What drifted: ${name}"
+              echo '```'
+              grep -E '^  # ' "${f}" || true   # one line per resource that would change
+              echo '```'
+              echo "<details><summary>Full plan</summary>"
+              echo
+              echo '```'
+              head -c 30000 "${f}"
+              echo '```'
+              echo "</details>"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Red if there is drift or an error
+        if: always()
+        run: |
+          if [ -z "${DRIFT_COUNT}" ]; then
+            echo "::error::The drift check did not finish - see the step log."
+            exit 1
+          fi
+          if [ "${DRIFT_COUNT}" -gt 0 ] || [ "${ERROR_COUNT}" -gt 0 ]; then
+            echo "::error::Drift found in ${DRIFT_COUNT} project/environment(s), errors in ${ERROR_COUNT}. See the Summary page."
+            exit 1
+          fi
+          echo "No drift: everything that is deployed matches the code."
