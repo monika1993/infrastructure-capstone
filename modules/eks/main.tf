@@ -66,6 +66,7 @@ resource "aws_iam_role_policy" "cluster_kms" {
 # Create the log group OURSELVES before the cluster - otherwise EKS creates it
 # with "keep forever" and no encryption. The name is fixed by AWS.
 resource "aws_cloudwatch_log_group" "cluster" {
+  # checkov:skip=CKV_AWS_338:Short retention on purpose (cost)
   name              = "/aws/eks/${var.cluster_name}/cluster"
   retention_in_days = var.log_retention_days
   kms_key_id        = var.kms_key_arn
@@ -73,6 +74,10 @@ resource "aws_cloudwatch_log_group" "cluster" {
 }
 
 resource "aws_eks_cluster" "this" {
+  # checkov:skip=CKV_AWS_37:Only the control plane log types we need are on (cost)
+  # checkov:skip=CKV_AWS_38:Laptop kubectl and GitHub runners need the public endpoint; login is IAM-only
+  # checkov:skip=CKV_AWS_39:Laptop kubectl and GitHub runners need the public endpoint; login is IAM-only
+  # checkov:skip=CKV_AWS_58:EKS encrypts Kubernetes secrets with an AWS-owned key by default
   name     = var.cluster_name
   version  = var.kubernetes_version
   role_arn = aws_iam_role.cluster.arn

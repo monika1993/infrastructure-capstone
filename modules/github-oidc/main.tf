@@ -159,6 +159,7 @@ resource "aws_iam_role" "apply" {
 }
 
 resource "aws_iam_role_policy_attachment" "apply" {
+  # checkov:skip=CKV_AWS_274:The apply role builds everything; only main via the dev/prod environments can use it
   for_each = toset(var.apply_role_policy_arns)
 
   role       = aws_iam_role.apply.name

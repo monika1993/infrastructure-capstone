@@ -80,6 +80,8 @@ resource "aws_iam_role_policy" "inline" {
 # from the new version's tag.
 # -----------------------------------------------------------------------------
 resource "aws_iam_policy" "load_balancer_controller" {
+  # checkov:skip=CKV_AWS_290:The official AWS Load Balancer Controller policy, used as published
+  # checkov:skip=CKV_AWS_355:The official AWS Load Balancer Controller policy, used as published
   count = var.attach_load_balancer_controller_policy ? 1 : 0
 
   name        = "${var.role_name}-policy"
