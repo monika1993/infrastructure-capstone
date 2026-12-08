@@ -26,7 +26,7 @@ locals {
 # -----------------------------------------------------------------------------
 resource "aws_lb" "this" {
   # checkov:skip=CKV_AWS_150:Dev must be destroyable; prod.tfvars sets alb_deletion_protection = true
-  # checkov:skip=CKV2_AWS_20:No certificate yet (Idea 3). HTTPS is done by CloudFront in Project 3
+  # checkov:skip=CKV2_AWS_20:Practice project, no own domain so no certificate; HTTPS is done by CloudFront in Project 3
   # checkov:skip=CKV2_AWS_28:Project 3 attaches a WAF in the waf module; Project 1 is a no-WAF learning project
   name               = "${local.short_prefix}-alb"
   load_balancer_type = "application"
@@ -145,8 +145,8 @@ resource "aws_lb_listener" "http" {
 # Blue/green is used without a certificate here (Project 3 gets HTTPS from
 # CloudFront), so a certificate is refused with a clear message.
 resource "aws_lb_listener" "http_blue_green" {
-  # checkov:skip=CKV_AWS_2:No certificate yet (Idea 3). Only CloudFront can reach this listener
-  # checkov:skip=CKV_AWS_103:No certificate yet (Idea 3). TLS 1.2+ is enforced by CloudFront
+  # checkov:skip=CKV_AWS_2:Practice project, no own domain so no certificate; only CloudFront can reach this listener
+  # checkov:skip=CKV_AWS_103:Practice project, no own domain so no certificate; TLS 1.2+ is enforced by CloudFront
   count = var.create_green_target_group ? 1 : 0
 
   load_balancer_arn = aws_lb.this.arn

@@ -37,8 +37,8 @@ data "aws_cloudfront_response_headers_policy" "security" {
 }
 
 resource "aws_cloudfront_distribution" "this" {
-  # checkov:skip=CKV2_AWS_42:No own domain yet (Idea 3); the default *.cloudfront.net certificate is used
-  # checkov:skip=CKV_AWS_174:Default *.cloudfront.net certificate cannot set a minimum TLS version (Idea 3)
+  # checkov:skip=CKV2_AWS_42:Practice project, no own domain; the free *.cloudfront.net certificate gives viewers HTTPS
+  # checkov:skip=CKV_AWS_174:The free *.cloudfront.net certificate cannot set a minimum TLS version (no own domain)
   # checkov:skip=CKV2_AWS_47:False alarm: the Log4j rules (KnownBadInputs) come from waf_managed_rule_groups in tfvars
   # checkov:skip=CKV_AWS_86:Access logs not needed for this learning project; WAF metrics and ALB logs are kept
   # checkov:skip=CKV_AWS_305:Origin is an app behind the ALB, not an S3 website; the app serves /
