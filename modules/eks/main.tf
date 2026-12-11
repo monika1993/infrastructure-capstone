@@ -77,7 +77,7 @@ resource "aws_eks_cluster" "this" {
   # checkov:skip=CKV_AWS_37:Only the control plane log types we need are on (cost)
   # checkov:skip=CKV_AWS_38:Laptop kubectl and GitHub runners need the public endpoint; login is IAM-only
   # checkov:skip=CKV_AWS_39:Laptop kubectl and GitHub runners need the public endpoint; login is IAM-only
-  # checkov:skip=CKV_AWS_58:EKS encrypts Kubernetes secrets with an AWS-owned key by default
+  # checkov:skip=CKV_AWS_58:False alarm: secrets ARE encrypted with our KMS key (dynamic encryption_config, enable_secrets_encryption = true)
   name     = var.cluster_name
   version  = var.kubernetes_version
   role_arn = aws_iam_role.cluster.arn
